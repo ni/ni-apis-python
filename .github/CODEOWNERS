@@ -1,2 +1,5 @@
 # Default code owner for ni-apis-python
 * @bkeryan @jfriedri-ni @dixonjoel @jasonmreding @mjohanse-emr @rbell517
+
+# Code owners for the Measurement Data Services packages
+/packages/ni.measurements.*/ @bkeryan @jfriedri-ni @dixonjoel @jasonmreding @mjohanse-emr @rbell517 @kaviarasu-ni
