@@ -43,6 +43,7 @@ from ni.measurementlink.discovery.v1.client import (
 )
 from ni.measurementlink.discovery.v1.client._support import (
     _get_discovery_service_address,
+    _get_legacy_key_file_path,
     _open_key_file,
     _start_service,
 )
@@ -250,6 +251,21 @@ def test___key_file_not_exist___open_key_file___raises_file_not_found_error(
 
         with pytest.raises(FileNotFoundError):
             _open_key_file(str(temp_discovery_key_file_path))
+
+
+def test___platform_without_machine_wide_key_file___get_legacy_key_file_path___returns_none(
+    mocker: MockerFixture, temp_directory: pathlib.Path
+) -> None:
+    mocker.patch(
+        "ni.measurementlink.discovery.v1.client._support._get_key_file_directory",
+        return_value=temp_directory,
+    )
+    mocker.patch(
+        "ni.measurementlink.discovery.v1.client._support._get_legacy_key_file_directory",
+        side_effect=NotImplementedError("Platform not supported"),
+    )
+
+    assert _get_legacy_key_file_path(temp_directory / "DiscoveryService.json") is None
 
 
 def test___key_file_exist_after_poll___start_discovery_service___discovery_service_started(
@@ -465,6 +481,19 @@ def test___enumerate_compute_nodes___grpc_error___raises_rpc_error(
 
     discovery_service_stub.EnumerateComputeNodes.assert_called_once()
     assert exc_info.value.code() == grpc.StatusCode.UNAVAILABLE
+
+
+@pytest.fixture(autouse=True)
+def isolated_legacy_key_file_directory(
+    tmp_path: pathlib.Path, mocker: MockerFixture
+) -> pathlib.Path:
+    """Keep tests from reading this machine's real machine-wide Discovery key file."""
+    directory = tmp_path / "ProgramData" / "Discovery" / "v1"
+    mocker.patch(
+        "ni.measurementlink.discovery.v1.client._support._get_legacy_key_file_directory",
+        return_value=directory,
+    )
+    return directory
 
 
 @pytest.fixture(scope="session")
