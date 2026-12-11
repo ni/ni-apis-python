@@ -483,6 +483,19 @@ def test___enumerate_compute_nodes___grpc_error___raises_rpc_error(
     assert exc_info.value.code() == grpc.StatusCode.UNAVAILABLE
 
 
+@pytest.fixture(autouse=True)
+def isolated_legacy_key_file_directory(
+    tmp_path: pathlib.Path, mocker: MockerFixture
+) -> pathlib.Path:
+    """Keep tests from reading this machine's real machine-wide Discovery key file."""
+    directory = tmp_path / "ProgramData" / "Discovery" / "v1"
+    mocker.patch(
+        "ni.measurementlink.discovery.v1.client._support._get_legacy_key_file_directory",
+        return_value=directory,
+    )
+    return directory
+
+
 @pytest.fixture(scope="session")
 def grpc_channel_pool() -> Generator[GrpcChannelPool]:
     """Test fixture that creates a gRPC channel pool."""
