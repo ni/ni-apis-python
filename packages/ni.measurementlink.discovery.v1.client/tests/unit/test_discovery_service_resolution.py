@@ -372,6 +372,24 @@ def test___legacy_directory_unavailable___get_discovery_service_address___starts
     assert address == "localhost:50002"
 
 
+def test___started_service_publishes_empty_key_file___get_discovery_service_address___keeps_waiting_and_ignores_stale_legacy_key_file(
+    per_user_directory: pathlib.Path,
+    legacy_directory: pathlib.Path,
+    key_files: _KeyFilePublisher,
+    mock_popen: Mock,
+    mocker: MockerFixture,
+) -> None:
+    mocker.patch(f"{_SUPPORT_MODULE}._START_SERVICE_TIMEOUT", 0.3)
+    legacy_directory.mkdir(parents=True)
+    (legacy_directory / "DiscoveryService.json").write_text('{"InsecurePort": "42000"}')
+    mock_popen.side_effect = lambda *args, **kwargs: key_files.publish_raw(
+        per_user_directory / "DiscoveryService.json", "", bom=False
+    )
+
+    with pytest.raises(TimeoutError):
+        _get_discovery_service_address()
+
+
 def test___older_discovery_service___start_service_with_per_user_key_file_path___waits_for_legacy_key_file(
     per_user_directory: pathlib.Path,
     legacy_directory: pathlib.Path,

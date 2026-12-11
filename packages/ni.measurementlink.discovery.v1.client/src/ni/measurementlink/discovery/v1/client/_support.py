@@ -86,7 +86,11 @@ def _ensure_discovery_service_started(key_file_path: pathlib.Path) -> pathlib.Pa
     exe_file_path = _get_discovery_service_location()
     global _discovery_service_subprocess  # save Popen object to avoid ResourceWarning
     _discovery_service_subprocess = _start_service(exe_file_path, key_file_path)
-    if legacy_key_file_path is not None and not _key_file_exists(key_file_path):
+    if (
+        legacy_key_file_path is not None
+        and not _key_file_exists(key_file_path)
+        and _is_legacy_service_running(legacy_key_file_path)
+    ):
         return legacy_key_file_path
     return key_file_path
 
@@ -139,14 +143,15 @@ def _start_service(
         **kwargs,
     )
 
-    # After the execution of process, check for key file existence in the path
-    # stop checking after 30 seconds have elapsed and throw error
+    # After the execution of process, wait until the key file has content. Stop checking after 30
+    # seconds have elapsed and throw error.
     legacy_key_file_path = _get_legacy_key_file_path(key_file_path)
     timeout_time = time.time() + _START_SERVICE_TIMEOUT
     while True:
         try:
-            with _open_key_file(str(key_file_path)) as _:
-                return discovery_service_subprocess  # pyright: ignore[reportReturnType]
+            if _key_file_exists(key_file_path):
+                with _open_key_file(str(key_file_path)) as _:
+                    return discovery_service_subprocess  # pyright: ignore[reportReturnType]
         except OSError:
             pass
         if legacy_key_file_path is not None and _is_legacy_service_running(legacy_key_file_path):
