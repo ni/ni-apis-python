@@ -20,6 +20,8 @@ if sys.platform == "win32":
 
     import win32con
     import win32file
+    import winerror
+    from win32com.shell import shell, shellcon
 
 _logger = logging.getLogger(__name__)
 # Save Popen object to avoid "ResourceWarning: subprocess N is still running"
@@ -31,8 +33,23 @@ _START_SERVICE_POLLING_INTERVAL = 100e-3
 _DISCOVERY_SERVICE_ENV_VAR_PREFIX = "NIDiscovery_"
 _DISCOVERY_SERVICE_CLUSTER_ID_ENV_VAR = "ClusterId"
 
+# Discovery Service versions that run a per-user instance record the publishing process in every key
+# file they write, including the machine-wide key file they publish in compatibility mode.
+_KEY_FILE_PROCESS_ID_PROPERTY = "ProcessId"
+
 
 def _get_discovery_service_address() -> str:
+    """Get the address of the current user's Discovery Service, starting it if necessary.
+
+    On Windows, each user runs their own Discovery Service, which publishes its key file under
+    %LOCALAPPDATA%. The cluster ID from the ``NIDiscovery_ClusterId`` or ``ClusterId`` environment
+    variable selects the cluster's key file; an empty cluster ID selects the default instance.
+
+    An older Discovery Service that predates per-user instances publishes only a machine-wide key
+    file under %ProgramData%. That file is used only while such a service holds it: newer
+    versions also publish it in compatibility mode, and then it may belong to another user's
+    instance.
+    """
     # To support operating systems other than Windows (and match Discovery Service behavior),
     # we would likely want to make this check case-insensitive.
     cluster_id = os.environ.get(
@@ -40,26 +57,42 @@ def _get_discovery_service_address() -> str:
     )
     if not cluster_id:
         cluster_id = os.environ.get(_DISCOVERY_SERVICE_CLUSTER_ID_ENV_VAR)
-    key_file_path = _get_key_file_path(cluster_id)
-    _ensure_discovery_service_started(key_file_path)
+    per_user_key_file_path = _get_key_file_path(cluster_id)
+    key_file_path = _ensure_discovery_service_started(per_user_key_file_path)
     _logger.debug("Discovery service key file path: %s", key_file_path)
     with _open_key_file(str(key_file_path)) as key_file:
         key_json = json.load(key_file)
-        return "localhost:" + str(key_json["InsecurePort"])
+    # The machine-wide key file was checked before this read. Don't use it if another user's
+    # instance replaced it in between.
+    if key_file_path != per_user_key_file_path and _is_per_user_service_key_file(key_json):
+        raise RuntimeError(
+            f"The Discovery Service key file {key_file_path} changed while it was being read."
+        )
+    return "localhost:" + str(key_json["InsecurePort"])
 
 
-def _ensure_discovery_service_started(key_file_path: pathlib.Path) -> None:
-    """Check whether discovery service already running, if not start the discovery service."""
+def _ensure_discovery_service_started(key_file_path: pathlib.Path) -> pathlib.Path:
+    """Start the Discovery Service if it isn't running, and return the path of its key file.
+
+    This is ``key_file_path``, or the machine-wide key file of an older Discovery Service.
+    """
     if _service_already_running(key_file_path):
-        return
+        return key_file_path
+
+    legacy_key_file_path = _get_legacy_key_file_path(key_file_path)
+    if legacy_key_file_path is not None and _is_legacy_service_running(legacy_key_file_path):
+        return legacy_key_file_path
 
     exe_file_path = _get_discovery_service_location()
     global _discovery_service_subprocess  # save Popen object to avoid ResourceWarning
     _discovery_service_subprocess = _start_service(exe_file_path, key_file_path)
+    if legacy_key_file_path is not None and not _key_file_exists(key_file_path):
+        return legacy_key_file_path
+    return key_file_path
 
 
 def _get_discovery_service_location() -> pathlib.PurePath:
-    """Gets the location of the discovery service process executable."""
+    """Get the location of the discovery service process executable."""
     registration_json_path = _get_registration_json_file_path()
     registration_json_obj = json.loads(registration_json_path.read_text())
     return registration_json_path.parent / str(registration_json_obj["discovery"]["path"])
@@ -86,7 +119,11 @@ def _key_file_exists(key_file_path: pathlib.Path) -> bool:
 def _start_service(
     exe_file_path: pathlib.PurePath, key_file_path: pathlib.Path
 ) -> subprocess.Popen[Any]:
-    """Starts the service at the specified path and wait for the service to get up and running."""
+    """Start the service at the specified path and wait for it to publish its key file.
+
+    An older Discovery Service publishes the machine-wide counterpart of ``key_file_path``
+    instead, so that is accepted too.
+    """
     kwargs: dict[str, Any] = {}
     if sys.platform == "win32":
         # Terminating the measurement service should not terminate the discovery service.
@@ -104,6 +141,7 @@ def _start_service(
 
     # After the execution of process, check for key file existence in the path
     # stop checking after 30 seconds have elapsed and throw error
+    legacy_key_file_path = _get_legacy_key_file_path(key_file_path)
     timeout_time = time.time() + _START_SERVICE_TIMEOUT
     while True:
         try:
@@ -111,9 +149,58 @@ def _start_service(
                 return discovery_service_subprocess  # pyright: ignore[reportReturnType]
         except OSError:
             pass
+        if legacy_key_file_path is not None and _is_legacy_service_running(legacy_key_file_path):
+            return discovery_service_subprocess  # pyright: ignore[reportReturnType]
         if time.time() >= timeout_time:
             raise TimeoutError("Timed out waiting for discovery service to start")
         time.sleep(_START_SERVICE_POLLING_INTERVAL)
+
+
+def _is_legacy_service_running(legacy_key_file_path: pathlib.Path) -> bool:
+    """Return whether an older Discovery Service is running and holds the machine-wide key file.
+
+    A key file that can't be read, or that records a ``ProcessId``, may belong to another user's
+    per-user Discovery Service in compatibility mode, so it doesn't count.
+    """
+    if not _is_held_open(legacy_key_file_path):
+        return False
+    try:
+        with _open_key_file(str(legacy_key_file_path)) as key_file:
+            key_json = json.load(key_file)
+    except (OSError, ValueError):
+        return False
+    return (
+        isinstance(key_json, dict)
+        and "InsecurePort" in key_json
+        and not _is_per_user_service_key_file(key_json)
+    )
+
+
+def _is_per_user_service_key_file(key_json: Any) -> bool:
+    return isinstance(key_json, dict) and _KEY_FILE_PROCESS_ID_PROPERTY in key_json
+
+
+def _is_held_open(key_file_path: pathlib.Path) -> bool:
+    """Return whether a running Discovery Service holds the key file open, without changing it.
+
+    A running Discovery Service keeps its key file open for writing without sharing write access,
+    so opening it while refusing to share write access fails with a sharing violation.
+    """
+    if sys.platform == "win32":
+        try:
+            handle = win32file.CreateFile(
+                str(key_file_path),
+                win32file.GENERIC_READ,
+                win32file.FILE_SHARE_READ | win32file.FILE_SHARE_DELETE,
+                None,
+                win32con.OPEN_EXISTING,
+                0,
+                None,
+            )
+        except win32file.error as e:
+            return e.winerror == winerror.ERROR_SHARING_VIOLATION
+        handle.Close()
+    return False
 
 
 def _service_already_running(key_file_path: pathlib.Path) -> bool:
@@ -132,20 +219,59 @@ def _delete_existing_key_file(key_file_path: pathlib.Path) -> None:
 
 
 def _get_key_file_path(cluster_id: str | None = None) -> pathlib.Path:
-    if cluster_id is not None:
+    """Get the path of the key file that the current user's Discovery Service publishes."""
+    # Like the Discovery Service, treat an empty cluster ID as the default instance.
+    if cluster_id:
         return _get_key_file_directory() / f"DiscoveryService_{cluster_id}.json"
     return _get_key_file_directory() / "DiscoveryService.json"
 
 
+def _get_legacy_key_file_path(key_file_path: pathlib.Path) -> pathlib.Path | None:
+    """Get the machine-wide counterpart of a per-user key file, or None if there isn't one."""
+    try:
+        if key_file_path.parent != _get_key_file_directory():
+            return None
+        return _get_legacy_key_file_directory() / key_file_path.name
+    except (NotImplementedError, OSError):
+        # The machine-wide key file exists only on Windows, and NIPUBAPPDATADIR may be missing,
+        # for example when no NI installer has run.
+        return None
+
+
 def _get_key_file_directory() -> pathlib.Path:
-    package = typing.cast(str, discovery_service_pb2.DESCRIPTOR.package)
-    version = package.split(".")[-1]
+    """Get the current user's key file directory.
+
+    On Windows, each user runs their own Discovery Service, which publishes its key files under
+    %LOCALAPPDATA% rather than the machine-wide %ProgramData% directory that every user can write.
+    """
     if sys.platform == "win32":
-        return _get_nipath("NIPUBAPPDATADIR") / "MeasurementLink" / "Discovery" / version
+        local_app_data = pathlib.Path(shell.SHGetKnownFolderPath(shellcon.FOLDERID_LocalAppData))
+        return (
+            local_app_data
+            / "National Instruments"
+            / "MeasurementLink"
+            / "Discovery"
+            / _get_version()
+        )
     else:
         raise NotImplementedError(
             f"Platform not supported: {sys.platform}. Supported platforms: win32."
         )
+
+
+def _get_legacy_key_file_directory() -> pathlib.Path:
+    """Get the machine-wide key file directory used by older Discovery Service versions."""
+    if sys.platform == "win32":
+        return _get_nipath("NIPUBAPPDATADIR") / "MeasurementLink" / "Discovery" / _get_version()
+    else:
+        raise NotImplementedError(
+            f"Platform not supported: {sys.platform}. Supported platforms: win32."
+        )
+
+
+def _get_version() -> str:
+    package = typing.cast(str, discovery_service_pb2.DESCRIPTOR.package)
+    return package.split(".")[-1]
 
 
 def _open_key_file(path: str) -> typing.TextIO:
