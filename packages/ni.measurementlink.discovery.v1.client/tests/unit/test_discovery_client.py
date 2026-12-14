@@ -278,7 +278,7 @@ def test___key_file_exist_after_poll___start_discovery_service___discovery_servi
 
     mocker.patch(
         "ni.measurementlink.discovery.v1.client._support._open_key_file",
-        side_effect=[OSError, OSError, OSError, StringIO()],
+        side_effect=[OSError, OSError, OSError, StringIO(json.dumps(_MOCK_KEY_FILE_CONTENT))],
     )
     mock_popen = mocker.patch("subprocess.Popen")
 

@@ -88,7 +88,7 @@ def _ensure_discovery_service_started(key_file_path: pathlib.Path) -> pathlib.Pa
     _discovery_service_subprocess = _start_service(exe_file_path, key_file_path)
     if (
         legacy_key_file_path is not None
-        and not _key_file_exists(key_file_path)
+        and not _is_key_file_complete(key_file_path)
         and _is_legacy_service_running(legacy_key_file_path)
     ):
         return legacy_key_file_path
@@ -143,22 +143,38 @@ def _start_service(
         **kwargs,
     )
 
-    # After the execution of process, wait until the key file has content. Stop checking after 30
-    # seconds have elapsed and throw error.
+    # After the execution of process, wait until the key file is completely written. Stop checking
+    # after 30 seconds have elapsed and throw error.
     legacy_key_file_path = _get_legacy_key_file_path(key_file_path)
     timeout_time = time.time() + _START_SERVICE_TIMEOUT
     while True:
-        try:
-            if _key_file_exists(key_file_path):
-                with _open_key_file(str(key_file_path)) as _:
-                    return discovery_service_subprocess  # pyright: ignore[reportReturnType]
-        except OSError:
-            pass
+        if _is_key_file_complete(key_file_path):
+            return discovery_service_subprocess  # pyright: ignore[reportReturnType]
         if legacy_key_file_path is not None and _is_legacy_service_running(legacy_key_file_path):
             return discovery_service_subprocess  # pyright: ignore[reportReturnType]
         if time.time() >= timeout_time:
             raise TimeoutError("Timed out waiting for discovery service to start")
         time.sleep(_START_SERVICE_POLLING_INTERVAL)
+
+
+def _try_read_key_file(key_file_path: pathlib.Path) -> dict[str, Any] | None:
+    """Return the key file's contents if they are a JSON object with a port, otherwise None.
+
+    A key file may be empty, contain only a byte order mark, or be partially written while its
+    service is publishing it.
+    """
+    try:
+        with _open_key_file(str(key_file_path)) as key_file:
+            key_json = json.load(key_file)
+    except (OSError, ValueError):
+        return None
+    if not isinstance(key_json, dict) or "InsecurePort" not in key_json:
+        return None
+    return key_json
+
+
+def _is_key_file_complete(key_file_path: pathlib.Path) -> bool:
+    return _try_read_key_file(key_file_path) is not None
 
 
 def _is_legacy_service_running(legacy_key_file_path: pathlib.Path) -> bool:
@@ -169,16 +185,8 @@ def _is_legacy_service_running(legacy_key_file_path: pathlib.Path) -> bool:
     """
     if not _is_held_open(legacy_key_file_path):
         return False
-    try:
-        with _open_key_file(str(legacy_key_file_path)) as key_file:
-            key_json = json.load(key_file)
-    except (OSError, ValueError):
-        return False
-    return (
-        isinstance(key_json, dict)
-        and "InsecurePort" in key_json
-        and not _is_per_user_service_key_file(key_json)
-    )
+    key_json = _try_read_key_file(legacy_key_file_path)
+    return key_json is not None and not _is_per_user_service_key_file(key_json)
 
 
 def _is_per_user_service_key_file(key_json: Any) -> bool:
