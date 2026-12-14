@@ -413,6 +413,46 @@ def test___older_discovery_service___start_service_with_per_user_key_file_path__
     mock_popen.assert_called_once()
 
 
+def test___older_discovery_service___start_service_with_machine_wide_key_file_path___waits_for_legacy_key_file(
+    per_user_directory: pathlib.Path,
+    legacy_directory: pathlib.Path,
+    key_files: _KeyFilePublisher,
+    mock_popen: Mock,
+    tmp_path: pathlib.Path,
+) -> None:
+    legacy_key_file_path = legacy_directory / "DiscoveryService.json"
+    mock_popen.side_effect = lambda *args, **kwargs: key_files.publish(
+        legacy_key_file_path, "42000", per_user_service=False
+    )
+
+    _start_service(tmp_path / "Discovery" / "NI.Discovery.V1.Service.exe", legacy_key_file_path)
+
+    mock_popen.assert_called_once()
+
+
+@pytest.mark.parametrize("held", [True, False])
+def test___machine_wide_key_file_not_from_older_service___start_service_with_machine_wide_key_file_path___raises_timeout_error(
+    per_user_directory: pathlib.Path,
+    legacy_directory: pathlib.Path,
+    key_files: _KeyFilePublisher,
+    mock_popen: Mock,
+    mocker: MockerFixture,
+    tmp_path: pathlib.Path,
+    held: bool,
+) -> None:
+    mocker.patch(f"{_SUPPORT_MODULE}._START_SERVICE_TIMEOUT", 0.3)
+    legacy_key_file_path = legacy_directory / "DiscoveryService.json"
+    if held:
+        # Another user's per-user Discovery Service in compatibility mode.
+        key_files.publish(legacy_key_file_path, "42000")
+    else:
+        legacy_directory.mkdir(parents=True)
+        legacy_key_file_path.write_text('{"InsecurePort": "42000"}')
+
+    with pytest.raises(TimeoutError):
+        _start_service(tmp_path / "Discovery" / "NI.Discovery.V1.Service.exe", legacy_key_file_path)
+
+
 def test___windows___get_key_file_directories___returns_per_user_and_machine_wide_directories(
     mocker: MockerFixture,
 ) -> None:

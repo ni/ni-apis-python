@@ -144,11 +144,16 @@ def _start_service(
     )
 
     # After the execution of process, wait until the key file is completely written. Stop checking
-    # after 30 seconds have elapsed and throw error.
+    # after 30 seconds have elapsed and throw error. A machine-wide key file path is checked like
+    # the machine-wide counterpart of a per-user one: only an older Discovery Service's counts.
+    per_user_key_file_path: pathlib.Path | None = key_file_path
     legacy_key_file_path = _get_legacy_key_file_path(key_file_path)
+    if legacy_key_file_path is None and _is_in_legacy_key_file_directory(key_file_path):
+        per_user_key_file_path = None
+        legacy_key_file_path = key_file_path
     timeout_time = time.time() + _START_SERVICE_TIMEOUT
     while True:
-        if _is_key_file_complete(key_file_path):
+        if per_user_key_file_path is not None and _is_key_file_complete(per_user_key_file_path):
             return discovery_service_subprocess  # pyright: ignore[reportReturnType]
         if legacy_key_file_path is not None and _is_legacy_service_running(legacy_key_file_path):
             return discovery_service_subprocess  # pyright: ignore[reportReturnType]
@@ -249,6 +254,14 @@ def _get_legacy_key_file_path(key_file_path: pathlib.Path) -> pathlib.Path | Non
         # The machine-wide key file exists only on Windows, and NIPUBAPPDATADIR may be missing,
         # for example when no NI installer has run.
         return None
+
+
+def _is_in_legacy_key_file_directory(key_file_path: pathlib.Path) -> bool:
+    """Return whether a key file path is in the machine-wide key file directory."""
+    try:
+        return key_file_path.parent == _get_legacy_key_file_directory()
+    except (NotImplementedError, OSError):
+        return False
 
 
 def _get_key_file_directory() -> pathlib.Path:
