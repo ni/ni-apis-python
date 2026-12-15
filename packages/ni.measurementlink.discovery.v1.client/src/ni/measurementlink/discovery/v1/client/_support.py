@@ -123,10 +123,19 @@ def _key_file_exists(key_file_path: pathlib.Path) -> bool:
 def _start_service(
     exe_file_path: pathlib.PurePath, key_file_path: pathlib.Path
 ) -> subprocess.Popen[Any]:
-    """Start the service at the specified path and wait for it to publish its key file.
+    """Start the Discovery Service at the specified path and wait for it to publish a key file.
 
-    An older Discovery Service publishes the machine-wide counterpart of ``key_file_path``
-    instead, so that is accepted too.
+    What the wait accepts depends on where ``key_file_path`` is:
+
+    - In the current user's key file directory: ``key_file_path`` once it is complete, or its
+      machine-wide counterpart once an older Discovery Service holds it.
+    - In the machine-wide key file directory: ``key_file_path`` once an older Discovery Service
+      holds it.
+    - Anywhere else, such as a temporary key file in a test: ``key_file_path`` once it is
+      complete.
+
+    A key file is complete once it contains a JSON object with ``InsecurePort``. Raise
+    TimeoutError if no accepted key file is ready within 30 seconds.
     """
     kwargs: dict[str, Any] = {}
     if sys.platform == "win32":
@@ -143,18 +152,24 @@ def _start_service(
         **kwargs,
     )
 
-    # After the execution of process, wait until the key file is completely written. Stop checking
-    # after 30 seconds have elapsed and throw error. A machine-wide key file path is checked like
-    # the machine-wide counterpart of a per-user one: only an older Discovery Service's counts.
+    per_user_key_file_directory = _try_get_key_file_directory()
+    legacy_key_file_directory = _try_get_legacy_key_file_directory()
     per_user_key_file_path: pathlib.Path | None = key_file_path
-    legacy_key_file_path = _get_legacy_key_file_path(key_file_path)
-    if legacy_key_file_path is None and _is_in_legacy_key_file_directory(key_file_path):
+    legacy_key_file_path: pathlib.Path | None = None
+    if key_file_path.parent == per_user_key_file_directory:
+        if legacy_key_file_directory is not None:
+            legacy_key_file_path = legacy_key_file_directory / key_file_path.name
+    elif key_file_path.parent == legacy_key_file_directory:
         per_user_key_file_path = None
         legacy_key_file_path = key_file_path
+
     timeout_time = time.time() + _START_SERVICE_TIMEOUT
     while True:
+        # The service may still be writing its key file, so wait until it can be read.
         if per_user_key_file_path is not None and _is_key_file_complete(per_user_key_file_path):
             return discovery_service_subprocess  # pyright: ignore[reportReturnType]
+        # Newer Discovery Service versions also publish the machine-wide key file, possibly for
+        # another user, so it shows that this service started only if an older version holds it.
         if legacy_key_file_path is not None and _is_legacy_service_running(legacy_key_file_path):
             return discovery_service_subprocess  # pyright: ignore[reportReturnType]
         if time.time() >= timeout_time:
@@ -246,22 +261,32 @@ def _get_key_file_path(cluster_id: str | None = None) -> pathlib.Path:
 
 def _get_legacy_key_file_path(key_file_path: pathlib.Path) -> pathlib.Path | None:
     """Get the machine-wide counterpart of a per-user key file, or None if there isn't one."""
+    if key_file_path.parent != _try_get_key_file_directory():
+        return None
+    legacy_key_file_directory = _try_get_legacy_key_file_directory()
+    if legacy_key_file_directory is None:
+        return None
+    return legacy_key_file_directory / key_file_path.name
+
+
+def _try_get_key_file_directory() -> pathlib.Path | None:
+    """Get the current user's key file directory, or None on platforms other than Windows."""
     try:
-        if key_file_path.parent != _get_key_file_directory():
-            return None
-        return _get_legacy_key_file_directory() / key_file_path.name
-    except (NotImplementedError, OSError):
-        # The machine-wide key file exists only on Windows, and NIPUBAPPDATADIR may be missing,
-        # for example when no NI installer has run.
+        return _get_key_file_directory()
+    except NotImplementedError:
         return None
 
 
-def _is_in_legacy_key_file_directory(key_file_path: pathlib.Path) -> bool:
-    """Return whether a key file path is in the machine-wide key file directory."""
+def _try_get_legacy_key_file_directory() -> pathlib.Path | None:
+    """Get the machine-wide key file directory, or None if there isn't one.
+
+    It exists only on Windows, and NIPUBAPPDATADIR may be missing, for example when no NI
+    installer has run.
+    """
     try:
-        return key_file_path.parent == _get_legacy_key_file_directory()
+        return _get_legacy_key_file_directory()
     except (NotImplementedError, OSError):
-        return False
+        return None
 
 
 def _get_key_file_directory() -> pathlib.Path:
