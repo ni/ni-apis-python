@@ -532,6 +532,50 @@ class DataStoreServiceStub(typing.Generic[_DataStoreServiceCreateTestResultType,
     limit fails with RESOURCE_EXHAUSTED before changing data.
     Create and update responses populate canonical relationship ID fields and
     omit nested and expanded related resources.
+
+    Update masks select top-level mutable protobuf fields. Nested paths,
+    wildcards, immutable fields, output-only fields, and relationships managed
+    through dedicated RPCs are rejected with INVALID_ARGUMENT.
+
+    Keyword fields on Measurement, TestResult, and Step share these rules.
+    On create and update, exact case-sensitive duplicates are merged without
+    trimming. Updates replace the complete set; response order is unspecified.
+    An explicit update_mask selecting keywords can clear the set. Each set may
+    contain at most 100 distinct labels. Labels must not be empty or
+    whitespace-only, contain U+0000, or exceed 256 Unicode code points.
+
+    Paging rules apply to all Query RPCs. Queries use live data, not a snapshot.
+    Creates, updates, and deletes between pages can cause results to be skipped
+    or repeated. The gRPC API rejects OData $select, $count, $expand, and $apply;
+    use HTTP for those options. $top caps the total across all pages; $skip
+    applies only to the first page.
+
+    To continue a query, use the previous next_page_token as page_token or as
+    $skiptoken in odata_query. For $skiptoken, pass the complete gRPC token, not
+    an HTTP OData cursor or next-link URL. Repeated or empty $skiptoken is
+    invalid. An omitted or empty page_token may accompany $skiptoken; a nonempty
+    page_token may not. Omit page_token on the first page. Use the same Query
+    RPC and data store, and repeat the same odata_query and read_mask when
+    continuing. Return tokens unchanged. page_size may change, and you may
+    switch between page_token and $skiptoken between pages.
+    An unset or zero page_size uses the service default; values above the
+    service maximum are capped, and negative values fail with INVALID_ARGUMENT.
+
+    An empty next_page_token means the query is complete; an empty page is
+    terminal. A nonempty token accompanies at least one resource and means more
+    matches remained when the page was evaluated. Keep paging until
+    next_page_token is empty, even if a page contains fewer resources than
+    requested.
+
+    Page tokens are opaque strings. A malformed token fails with
+    INVALID_ARGUMENT. Using one with a different Query RPC, data store,
+    odata_query, or read_mask can resume at an unexpected position. Tokens do
+    not expire and survive service restarts, but may not survive service
+    upgrades.
+
+    Tokens are not credentials; each page is authorized independently. Tokens
+    can contain ordering values, including fields excluded by read_mask, so do
+    not log them or show them to users who cannot read the underlying data.
     """
 
     @typing.overload
@@ -804,8 +848,15 @@ class DataStoreServiceStub(typing.Generic[_DataStoreServiceCreateTestResultType,
     BatchUpdateTestResults: _DataStoreServiceBatchUpdateTestResultsType
 
     AddTestResultMetadata: _DataStoreServiceAddTestResultMetadataType
+    """Adds links from the TestResult to existing metadata resources without
+    adding them to existing Measurements.
+    """
 
     RemoveTestResultMetadata: _DataStoreServiceRemoveTestResultMetadataType
+    """Removes the requested links, not metadata resources. Returns NOT_FOUND if
+    any requested link is absent. Fails with FAILED_PRECONDITION if a child
+    Measurement still references any requested item.
+    """
 
     DeleteTestResult: _DataStoreServiceDeleteTestResultType
 
@@ -825,8 +876,17 @@ class DataStoreServiceStub(typing.Generic[_DataStoreServiceCreateTestResultType,
     BatchUpdateSteps: _DataStoreServiceBatchUpdateStepsType
 
     AddCondition: _DataStoreServiceAddConditionType
+    """Adds a Condition to the Step. Reusing the same name and value has no
+    effect; a Condition with the same name and a different value replaces it.
+    The Step's own Measurements are updated; child Steps, their Measurements,
+    and other Steps are unchanged.
+    """
 
     RemoveCondition: _DataStoreServiceRemoveConditionType
+    """Removes a Condition from the Step and updates its own Measurements. Child
+    Steps, their Measurements, and other Steps are unchanged. Returns
+    NOT_FOUND if the Step or Condition association does not exist.
+    """
 
     DeleteStep: _DataStoreServiceDeleteStepType
 
@@ -846,8 +906,15 @@ class DataStoreServiceStub(typing.Generic[_DataStoreServiceCreateTestResultType,
     BatchUpdateMeasurements: _DataStoreServiceBatchUpdateMeasurementsType
 
     AddMeasurementMetadata: _DataStoreServiceAddMeasurementMetadataType
+    """Links metadata items to the Measurement. Each item must already be linked
+    to the parent TestResult.
+    """
 
     RemoveMeasurementMetadata: _DataStoreServiceRemoveMeasurementMetadataType
+    """Unlinks metadata items from the Measurement without deleting them or
+    changing the parent TestResult's links. Fails with NOT_FOUND if an item
+    is not linked.
+    """
 
     DeleteMeasurement: _DataStoreServiceDeleteMeasurementType
 
@@ -991,6 +1058,50 @@ class DataStoreServiceServicer(metaclass=abc.ABCMeta):
     limit fails with RESOURCE_EXHAUSTED before changing data.
     Create and update responses populate canonical relationship ID fields and
     omit nested and expanded related resources.
+
+    Update masks select top-level mutable protobuf fields. Nested paths,
+    wildcards, immutable fields, output-only fields, and relationships managed
+    through dedicated RPCs are rejected with INVALID_ARGUMENT.
+
+    Keyword fields on Measurement, TestResult, and Step share these rules.
+    On create and update, exact case-sensitive duplicates are merged without
+    trimming. Updates replace the complete set; response order is unspecified.
+    An explicit update_mask selecting keywords can clear the set. Each set may
+    contain at most 100 distinct labels. Labels must not be empty or
+    whitespace-only, contain U+0000, or exceed 256 Unicode code points.
+
+    Paging rules apply to all Query RPCs. Queries use live data, not a snapshot.
+    Creates, updates, and deletes between pages can cause results to be skipped
+    or repeated. The gRPC API rejects OData $select, $count, $expand, and $apply;
+    use HTTP for those options. $top caps the total across all pages; $skip
+    applies only to the first page.
+
+    To continue a query, use the previous next_page_token as page_token or as
+    $skiptoken in odata_query. For $skiptoken, pass the complete gRPC token, not
+    an HTTP OData cursor or next-link URL. Repeated or empty $skiptoken is
+    invalid. An omitted or empty page_token may accompany $skiptoken; a nonempty
+    page_token may not. Omit page_token on the first page. Use the same Query
+    RPC and data store, and repeat the same odata_query and read_mask when
+    continuing. Return tokens unchanged. page_size may change, and you may
+    switch between page_token and $skiptoken between pages.
+    An unset or zero page_size uses the service default; values above the
+    service maximum are capped, and negative values fail with INVALID_ARGUMENT.
+
+    An empty next_page_token means the query is complete; an empty page is
+    terminal. A nonempty token accompanies at least one resource and means more
+    matches remained when the page was evaluated. Keep paging until
+    next_page_token is empty, even if a page contains fewer resources than
+    requested.
+
+    Page tokens are opaque strings. A malformed token fails with
+    INVALID_ARGUMENT. Using one with a different Query RPC, data store,
+    odata_query, or read_mask can resume at an unexpected position. Tokens do
+    not expire and survive service restarts, but may not survive service
+    upgrades.
+
+    Tokens are not credentials; each page is authorized independently. Tokens
+    can contain ordering values, including fields excluded by read_mask, so do
+    not log them or show them to users who cannot read the underlying data.
     """
 
     @abc.abstractmethod
@@ -1041,14 +1152,21 @@ class DataStoreServiceServicer(metaclass=abc.ABCMeta):
         self,
         request: ni.measurements.data.v2.data_store_service_pb2.AddTestResultMetadataRequest,
         context: _ServicerContext,
-    ) -> typing.Union[ni.measurements.data.v2.data_store_service_pb2.AddTestResultMetadataResponse, collections.abc.Awaitable[ni.measurements.data.v2.data_store_service_pb2.AddTestResultMetadataResponse]]: ...
+    ) -> typing.Union[ni.measurements.data.v2.data_store_service_pb2.AddTestResultMetadataResponse, collections.abc.Awaitable[ni.measurements.data.v2.data_store_service_pb2.AddTestResultMetadataResponse]]:
+        """Adds links from the TestResult to existing metadata resources without
+        adding them to existing Measurements.
+        """
 
     @abc.abstractmethod
     def RemoveTestResultMetadata(
         self,
         request: ni.measurements.data.v2.data_store_service_pb2.RemoveTestResultMetadataRequest,
         context: _ServicerContext,
-    ) -> typing.Union[ni.measurements.data.v2.data_store_service_pb2.RemoveTestResultMetadataResponse, collections.abc.Awaitable[ni.measurements.data.v2.data_store_service_pb2.RemoveTestResultMetadataResponse]]: ...
+    ) -> typing.Union[ni.measurements.data.v2.data_store_service_pb2.RemoveTestResultMetadataResponse, collections.abc.Awaitable[ni.measurements.data.v2.data_store_service_pb2.RemoveTestResultMetadataResponse]]:
+        """Removes the requested links, not metadata resources. Returns NOT_FOUND if
+        any requested link is absent. Fails with FAILED_PRECONDITION if a child
+        Measurement still references any requested item.
+        """
 
     @abc.abstractmethod
     def DeleteTestResult(
@@ -1112,14 +1230,23 @@ class DataStoreServiceServicer(metaclass=abc.ABCMeta):
         self,
         request: ni.measurements.data.v2.data_store_service_pb2.AddConditionRequest,
         context: _ServicerContext,
-    ) -> typing.Union[ni.measurements.data.v2.data_store_service_pb2.AddConditionResponse, collections.abc.Awaitable[ni.measurements.data.v2.data_store_service_pb2.AddConditionResponse]]: ...
+    ) -> typing.Union[ni.measurements.data.v2.data_store_service_pb2.AddConditionResponse, collections.abc.Awaitable[ni.measurements.data.v2.data_store_service_pb2.AddConditionResponse]]:
+        """Adds a Condition to the Step. Reusing the same name and value has no
+        effect; a Condition with the same name and a different value replaces it.
+        The Step's own Measurements are updated; child Steps, their Measurements,
+        and other Steps are unchanged.
+        """
 
     @abc.abstractmethod
     def RemoveCondition(
         self,
         request: ni.measurements.data.v2.data_store_service_pb2.RemoveConditionRequest,
         context: _ServicerContext,
-    ) -> typing.Union[ni.measurements.data.v2.data_store_service_pb2.RemoveConditionResponse, collections.abc.Awaitable[ni.measurements.data.v2.data_store_service_pb2.RemoveConditionResponse]]: ...
+    ) -> typing.Union[ni.measurements.data.v2.data_store_service_pb2.RemoveConditionResponse, collections.abc.Awaitable[ni.measurements.data.v2.data_store_service_pb2.RemoveConditionResponse]]:
+        """Removes a Condition from the Step and updates its own Measurements. Child
+        Steps, their Measurements, and other Steps are unchanged. Returns
+        NOT_FOUND if the Step or Condition association does not exist.
+        """
 
     @abc.abstractmethod
     def DeleteStep(
@@ -1183,14 +1310,21 @@ class DataStoreServiceServicer(metaclass=abc.ABCMeta):
         self,
         request: ni.measurements.data.v2.data_store_service_pb2.AddMeasurementMetadataRequest,
         context: _ServicerContext,
-    ) -> typing.Union[ni.measurements.data.v2.data_store_service_pb2.AddMeasurementMetadataResponse, collections.abc.Awaitable[ni.measurements.data.v2.data_store_service_pb2.AddMeasurementMetadataResponse]]: ...
+    ) -> typing.Union[ni.measurements.data.v2.data_store_service_pb2.AddMeasurementMetadataResponse, collections.abc.Awaitable[ni.measurements.data.v2.data_store_service_pb2.AddMeasurementMetadataResponse]]:
+        """Links metadata items to the Measurement. Each item must already be linked
+        to the parent TestResult.
+        """
 
     @abc.abstractmethod
     def RemoveMeasurementMetadata(
         self,
         request: ni.measurements.data.v2.data_store_service_pb2.RemoveMeasurementMetadataRequest,
         context: _ServicerContext,
-    ) -> typing.Union[ni.measurements.data.v2.data_store_service_pb2.RemoveMeasurementMetadataResponse, collections.abc.Awaitable[ni.measurements.data.v2.data_store_service_pb2.RemoveMeasurementMetadataResponse]]: ...
+    ) -> typing.Union[ni.measurements.data.v2.data_store_service_pb2.RemoveMeasurementMetadataResponse, collections.abc.Awaitable[ni.measurements.data.v2.data_store_service_pb2.RemoveMeasurementMetadataResponse]]:
+        """Unlinks metadata items from the Measurement without deleting them or
+        changing the parent TestResult's links. Fails with NOT_FOUND if an item
+        is not linked.
+        """
 
     @abc.abstractmethod
     def DeleteMeasurement(

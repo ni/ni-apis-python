@@ -87,7 +87,11 @@ class GetTestResultRequest(google.protobuf.message.Message):
     """Required. The test result identifier."""
     @property
     def read_mask(self) -> google.protobuf.field_mask_pb2.FieldMask:
-        """Optional. Fields to return on the requested TestResult."""
+        """Optional. Top-level TestResult fields to return. Omitted or empty returns
+        every field populated by gRPC reads. Nested paths and wildcards fail with
+        INVALID_ARGUMENT. Related metadata resources are not populated by gRPC,
+        even when selected; use their corresponding ID fields.
+        """
 
     def __init__(
         self,
@@ -109,22 +113,20 @@ class QueryTestResultsRequest(google.protobuf.message.Message):
     PAGE_SIZE_FIELD_NUMBER: builtins.int
     PAGE_TOKEN_FIELD_NUMBER: builtins.int
     odata_query: builtins.str
-    """Optional. An OData query expression. The gRPC API rejects $select, $count,
-    $expand, and $apply because they change the response shape; use the HTTP
-    API for those options.
-    """
+    """Optional. OData query expression; see DataStoreService paging rules."""
     page_size: builtins.int
-    """Optional. Maximum TestResults to return in this page. Zero or unset uses
-    the service default; values above the service maximum are capped.
+    """Optional. Maximum TestResults to return in this page; see DataStoreService
+    paging rules.
     """
     page_token: builtins.str
-    """Optional. Opaque token from a previous response's next_page_token. Omit
-    for the first page; all other request fields must match the original query.
-    """
+    """Optional. Continuation token; see DataStoreService paging rules."""
     @property
     def read_mask(self) -> google.protobuf.field_mask_pb2.FieldMask:
-        """Optional. Fields to return for each matching TestResult. Use this mask
-        instead of OData $select for gRPC projections.
+        """Optional. Top-level TestResult fields to return for each match; use this
+        mask instead of OData $select. Omitted or empty returns every field
+        populated by gRPC reads. Nested paths and wildcards fail with
+        INVALID_ARGUMENT. Related metadata resources are not populated by gRPC,
+        even when selected; use their corresponding ID fields.
         """
 
     def __init__(
@@ -147,9 +149,7 @@ class QueryTestResultsResponse(google.protobuf.message.Message):
     TEST_RESULTS_FIELD_NUMBER: builtins.int
     NEXT_PAGE_TOKEN_FIELD_NUMBER: builtins.int
     next_page_token: builtins.str
-    """Token for the next page. Empty when the query is complete. A page may be
-    empty and still carry a token.
-    """
+    """Continuation token; see DataStoreService paging rules."""
     @property
     def test_results(self) -> google.protobuf.internal.containers.RepeatedCompositeFieldContainer[ni.measurements.data.v2.data_store_pb2.TestResult]:
         """Matching TestResults as flat resources. Use QuerySteps to retrieve their
@@ -456,7 +456,11 @@ class GetStepRequest(google.protobuf.message.Message):
     """Required. The step identifier."""
     @property
     def read_mask(self) -> google.protobuf.field_mask_pb2.FieldMask:
-        """Optional. Fields to return on the requested Step."""
+        """Optional. Top-level Step fields to return. Omitted or empty returns every
+        field populated by gRPC reads. Nested paths and wildcards fail with
+        INVALID_ARGUMENT. Related metadata resources are not populated by gRPC,
+        even when selected; use their corresponding ID fields.
+        """
 
     def __init__(
         self,
@@ -478,22 +482,20 @@ class QueryStepsRequest(google.protobuf.message.Message):
     PAGE_SIZE_FIELD_NUMBER: builtins.int
     PAGE_TOKEN_FIELD_NUMBER: builtins.int
     odata_query: builtins.str
-    """Optional. An OData query expression. The gRPC API rejects $select, $count,
-    $expand, and $apply because they change the response shape; use the HTTP
-    API for those options.
-    """
+    """Optional. OData query expression; see DataStoreService paging rules."""
     page_size: builtins.int
-    """Optional. Maximum Steps to return in this page. Zero or unset uses the
-    service default; values above the service maximum are capped.
+    """Optional. Maximum Steps to return in this page; see DataStoreService
+    paging rules.
     """
     page_token: builtins.str
-    """Optional. Opaque token from a previous response's next_page_token. Omit
-    for the first page; all other request fields must match the original query.
-    """
+    """Optional. Continuation token; see DataStoreService paging rules."""
     @property
     def read_mask(self) -> google.protobuf.field_mask_pb2.FieldMask:
-        """Optional. Fields to return for each matching Step. Use this mask instead
-        of OData $select for gRPC projections.
+        """Optional. Top-level Step fields to return for each match; use this mask
+        instead of OData $select. Omitted or empty returns every field populated
+        by gRPC reads. Nested paths and wildcards fail with INVALID_ARGUMENT.
+        Related metadata resources are not populated by gRPC, even when selected;
+        use their corresponding ID fields.
         """
 
     def __init__(
@@ -516,9 +518,7 @@ class QueryStepsResponse(google.protobuf.message.Message):
     STEPS_FIELD_NUMBER: builtins.int
     NEXT_PAGE_TOKEN_FIELD_NUMBER: builtins.int
     next_page_token: builtins.str
-    """Token for the next page. Empty when the query is complete. A page may be
-    empty and still carry a token.
-    """
+    """Continuation token; see DataStoreService paging rules."""
     @property
     def steps(self) -> google.protobuf.internal.containers.RepeatedCompositeFieldContainer[ni.measurements.data.v2.data_store_pb2.Step]:
         """Matching Steps as flat resources. Descendants are returned as
@@ -621,9 +621,7 @@ class AddConditionRequest(google.protobuf.message.Message):
     """Required. The step identifier."""
     @property
     def condition(self) -> ni.measurements.data.v2.data_store_pb2.Condition:
-        """Required. Adding the same name and value again has no effect. Adding the
-        same name with a different value changes the Step to use the new value.
-        """
+        """Required. Condition to add to the Step."""
 
     def __init__(
         self,
@@ -662,7 +660,7 @@ class RemoveConditionRequest(google.protobuf.message.Message):
     step_id: builtins.str
     """Required. The step identifier."""
     condition_name: builtins.str
-    """Required. Exact, case-sensitive condition name."""
+    """Required. Exact, case-sensitive name of the Condition to remove."""
     def __init__(
         self,
         *,
@@ -814,7 +812,11 @@ class GetMeasurementRequest(google.protobuf.message.Message):
     """Required. The measurement identifier."""
     @property
     def read_mask(self) -> google.protobuf.field_mask_pb2.FieldMask:
-        """Optional. Fields and related resources to return."""
+        """Optional. Top-level Measurement fields to return. Omitted or empty returns
+        every field populated by gRPC reads. Nested paths and wildcards fail with
+        INVALID_ARGUMENT. Related metadata resources are not populated by gRPC,
+        even when selected; use their corresponding ID fields.
+        """
 
     def __init__(
         self,
@@ -836,22 +838,20 @@ class QueryMeasurementsRequest(google.protobuf.message.Message):
     PAGE_SIZE_FIELD_NUMBER: builtins.int
     PAGE_TOKEN_FIELD_NUMBER: builtins.int
     odata_query: builtins.str
-    """Optional. An OData query expression. The gRPC API rejects $select, $count,
-    $expand, and $apply because they change the response shape; use the HTTP
-    API for those options.
-    """
+    """Optional. OData query expression; see DataStoreService paging rules."""
     page_size: builtins.int
-    """Optional. Maximum Measurements to return in this page. Zero or unset uses
-    the service default; values above the service maximum are capped.
+    """Optional. Maximum Measurements to return in this page; see DataStoreService
+    paging rules.
     """
     page_token: builtins.str
-    """Optional. Opaque token from a previous response's next_page_token. Omit
-    for the first page; all other request fields must match the original query.
-    """
+    """Optional. Continuation token; see DataStoreService paging rules."""
     @property
     def read_mask(self) -> google.protobuf.field_mask_pb2.FieldMask:
-        """Optional. Fields to return for each matching Measurement. Use this mask
-        instead of OData $select for gRPC projections.
+        """Optional. Top-level Measurement fields to return for each match; use this
+        mask instead of OData $select. Omitted or empty returns every field
+        populated by gRPC reads. Nested paths and wildcards fail with
+        INVALID_ARGUMENT. Related metadata resources are not populated by gRPC,
+        even when selected; use their corresponding ID fields.
         """
 
     def __init__(
@@ -874,9 +874,7 @@ class QueryMeasurementsResponse(google.protobuf.message.Message):
     MEASUREMENTS_FIELD_NUMBER: builtins.int
     NEXT_PAGE_TOKEN_FIELD_NUMBER: builtins.int
     next_page_token: builtins.str
-    """Token for the next page. Empty when the query is complete. A page may be
-    empty and still carry a token.
-    """
+    """Continuation token; see DataStoreService paging rules."""
     @property
     def measurements(self) -> google.protobuf.internal.containers.RepeatedCompositeFieldContainer[ni.measurements.data.v2.data_store_pb2.Measurement]: ...
     def __init__(
@@ -976,7 +974,8 @@ class AddMeasurementMetadataRequest(google.protobuf.message.Message):
     TEST_ADAPTER_IDS_FIELD_NUMBER: builtins.int
     measurement_id: builtins.str
     """Required. The measurement identifier. Added metadata must already be
-    linked to the parent TestResult.
+    linked to the parent TestResult; otherwise, the request fails with
+    NOT_FOUND.
     """
     @property
     def software_item_ids(self) -> google.protobuf.internal.containers.RepeatedScalarFieldContainer[builtins.str]: ...
@@ -1117,7 +1116,10 @@ class ReadMeasurementValuesRequest(google.protobuf.message.Message):
     """Required. The Measurement identifier."""
     @property
     def read_mask(self) -> google.protobuf.field_mask_pb2.FieldMask:
-        """Optional. Selects fields to read. Omitted or empty selects all three."""
+        """Optional. Selects the top-level value, upper_limit, and lower_limit fields.
+        Omitted or empty selects all three. Nested paths and wildcards fail with
+        INVALID_ARGUMENT.
+        """
 
     def __init__(
         self,

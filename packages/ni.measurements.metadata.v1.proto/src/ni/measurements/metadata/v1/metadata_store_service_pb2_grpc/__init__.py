@@ -682,18 +682,18 @@ class MetadataStoreServiceServicer(object):
         raise NotImplementedError('Method not implemented!')
 
     def DeleteSchema(self, request, context):
-        """Deletes a Schema and clears its associations with metadata.
-        The metadata, extension attributes, and aliases are retained.
-        Returns NOT_FOUND if the Schema does not exist.
+        """Deletes a Schema that is not referenced by metadata.
+        Returns NOT_FOUND if the Schema does not exist, or FAILED_PRECONDITION
+        if metadata still references the Schema.
         """
         context.set_code(grpc.StatusCode.UNIMPLEMENTED)
         context.set_details('Method not implemented!')
         raise NotImplementedError('Method not implemented!')
 
     def BatchDeleteSchemas(self, request, context):
-        """Deletes Schemas and clears their associations with metadata.
-        The metadata, extension attributes, and aliases are retained.
-        Returns NOT_FOUND for a missing Schema.
+        """Deletes Schemas that are not referenced by metadata.
+        Returns NOT_FOUND for a missing Schema, or FAILED_PRECONDITION
+        if metadata still references any requested Schema.
         """
         context.set_code(grpc.StatusCode.UNIMPLEMENTED)
         context.set_details('Method not implemented!')
