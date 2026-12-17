@@ -36,6 +36,50 @@ class DataStoreServiceStub(object):
     limit fails with RESOURCE_EXHAUSTED before changing data.
     Create and update responses populate canonical relationship ID fields and
     omit nested and expanded related resources.
+
+    Update masks select top-level mutable protobuf fields. Nested paths,
+    wildcards, immutable fields, output-only fields, and relationships managed
+    through dedicated RPCs are rejected with INVALID_ARGUMENT.
+
+    Keyword fields on Measurement, TestResult, and Step share these rules.
+    On create and update, exact case-sensitive duplicates are merged without
+    trimming. Updates replace the complete set; response order is unspecified.
+    An explicit update_mask selecting keywords can clear the set. Each set may
+    contain at most 100 distinct labels. Labels must not be empty or
+    whitespace-only, contain U+0000, or exceed 256 Unicode code points.
+
+    Paging rules apply to all Query RPCs. Queries use live data, not a snapshot.
+    Creates, updates, and deletes between pages can cause results to be skipped
+    or repeated. The gRPC API rejects OData $select, $count, $expand, and $apply;
+    use HTTP for those options. $top caps the total across all pages; $skip
+    applies only to the first page.
+
+    To continue a query, use the previous next_page_token as page_token or as
+    $skiptoken in odata_query. For $skiptoken, pass the complete gRPC token, not
+    an HTTP OData cursor or next-link URL. Repeated or empty $skiptoken is
+    invalid. An omitted or empty page_token may accompany $skiptoken; a nonempty
+    page_token may not. Omit page_token on the first page. Use the same Query
+    RPC and data store, and repeat the same odata_query and read_mask when
+    continuing. Return tokens unchanged. page_size may change, and you may
+    switch between page_token and $skiptoken between pages.
+    An unset or zero page_size uses the service default; values above the
+    service maximum are capped, and negative values fail with INVALID_ARGUMENT.
+
+    An empty next_page_token means the query is complete; an empty page is
+    terminal. A nonempty token accompanies at least one resource and means more
+    matches remained when the page was evaluated. Keep paging until
+    next_page_token is empty, even if a page contains fewer resources than
+    requested.
+
+    Page tokens are opaque strings. A malformed token fails with
+    INVALID_ARGUMENT. Using one with a different Query RPC, data store,
+    odata_query, or read_mask can resume at an unexpected position. Tokens do
+    not expire and survive service restarts, but may not survive service
+    upgrades.
+
+    Tokens are not credentials; each page is authorized independently. Tokens
+    can contain ordering values, including fields excluded by read_mask, so do
+    not log them or show them to users who cannot read the underlying data.
     """
 
     def __init__(self, channel):
@@ -210,6 +254,50 @@ class DataStoreServiceServicer(object):
     limit fails with RESOURCE_EXHAUSTED before changing data.
     Create and update responses populate canonical relationship ID fields and
     omit nested and expanded related resources.
+
+    Update masks select top-level mutable protobuf fields. Nested paths,
+    wildcards, immutable fields, output-only fields, and relationships managed
+    through dedicated RPCs are rejected with INVALID_ARGUMENT.
+
+    Keyword fields on Measurement, TestResult, and Step share these rules.
+    On create and update, exact case-sensitive duplicates are merged without
+    trimming. Updates replace the complete set; response order is unspecified.
+    An explicit update_mask selecting keywords can clear the set. Each set may
+    contain at most 100 distinct labels. Labels must not be empty or
+    whitespace-only, contain U+0000, or exceed 256 Unicode code points.
+
+    Paging rules apply to all Query RPCs. Queries use live data, not a snapshot.
+    Creates, updates, and deletes between pages can cause results to be skipped
+    or repeated. The gRPC API rejects OData $select, $count, $expand, and $apply;
+    use HTTP for those options. $top caps the total across all pages; $skip
+    applies only to the first page.
+
+    To continue a query, use the previous next_page_token as page_token or as
+    $skiptoken in odata_query. For $skiptoken, pass the complete gRPC token, not
+    an HTTP OData cursor or next-link URL. Repeated or empty $skiptoken is
+    invalid. An omitted or empty page_token may accompany $skiptoken; a nonempty
+    page_token may not. Omit page_token on the first page. Use the same Query
+    RPC and data store, and repeat the same odata_query and read_mask when
+    continuing. Return tokens unchanged. page_size may change, and you may
+    switch between page_token and $skiptoken between pages.
+    An unset or zero page_size uses the service default; values above the
+    service maximum are capped, and negative values fail with INVALID_ARGUMENT.
+
+    An empty next_page_token means the query is complete; an empty page is
+    terminal. A nonempty token accompanies at least one resource and means more
+    matches remained when the page was evaluated. Keep paging until
+    next_page_token is empty, even if a page contains fewer resources than
+    requested.
+
+    Page tokens are opaque strings. A malformed token fails with
+    INVALID_ARGUMENT. Using one with a different Query RPC, data store,
+    odata_query, or read_mask can resume at an unexpected position. Tokens do
+    not expire and survive service restarts, but may not survive service
+    upgrades.
+
+    Tokens are not credentials; each page is authorized independently. Tokens
+    can contain ordering values, including fields excluded by read_mask, so do
+    not log them or show them to users who cannot read the underlying data.
     """
 
     def CreateTestResult(self, request, context):
@@ -250,13 +338,18 @@ class DataStoreServiceServicer(object):
         raise NotImplementedError('Method not implemented!')
 
     def AddTestResultMetadata(self, request, context):
-        """Missing associated documentation comment in .proto file."""
+        """Adds links from the TestResult to existing metadata resources without
+        adding them to existing Measurements.
+        """
         context.set_code(grpc.StatusCode.UNIMPLEMENTED)
         context.set_details('Method not implemented!')
         raise NotImplementedError('Method not implemented!')
 
     def RemoveTestResultMetadata(self, request, context):
-        """Missing associated documentation comment in .proto file."""
+        """Removes the requested links, not metadata resources. Returns NOT_FOUND if
+        any requested link is absent. Fails with FAILED_PRECONDITION if a child
+        Measurement still references any requested item.
+        """
         context.set_code(grpc.StatusCode.UNIMPLEMENTED)
         context.set_details('Method not implemented!')
         raise NotImplementedError('Method not implemented!')
@@ -311,13 +404,20 @@ class DataStoreServiceServicer(object):
         raise NotImplementedError('Method not implemented!')
 
     def AddCondition(self, request, context):
-        """Missing associated documentation comment in .proto file."""
+        """Adds a Condition to the Step. Reusing the same name and value has no
+        effect; a Condition with the same name and a different value replaces it.
+        The Step's own Measurements are updated; child Steps, their Measurements,
+        and other Steps are unchanged.
+        """
         context.set_code(grpc.StatusCode.UNIMPLEMENTED)
         context.set_details('Method not implemented!')
         raise NotImplementedError('Method not implemented!')
 
     def RemoveCondition(self, request, context):
-        """Missing associated documentation comment in .proto file."""
+        """Removes a Condition from the Step and updates its own Measurements. Child
+        Steps, their Measurements, and other Steps are unchanged. Returns
+        NOT_FOUND if the Step or Condition association does not exist.
+        """
         context.set_code(grpc.StatusCode.UNIMPLEMENTED)
         context.set_details('Method not implemented!')
         raise NotImplementedError('Method not implemented!')
@@ -372,13 +472,18 @@ class DataStoreServiceServicer(object):
         raise NotImplementedError('Method not implemented!')
 
     def AddMeasurementMetadata(self, request, context):
-        """Missing associated documentation comment in .proto file."""
+        """Links metadata items to the Measurement. Each item must already be linked
+        to the parent TestResult.
+        """
         context.set_code(grpc.StatusCode.UNIMPLEMENTED)
         context.set_details('Method not implemented!')
         raise NotImplementedError('Method not implemented!')
 
     def RemoveMeasurementMetadata(self, request, context):
-        """Missing associated documentation comment in .proto file."""
+        """Unlinks metadata items from the Measurement without deleting them or
+        changing the parent TestResult's links. Fails with NOT_FOUND if an item
+        is not linked.
+        """
         context.set_code(grpc.StatusCode.UNIMPLEMENTED)
         context.set_details('Method not implemented!')
         raise NotImplementedError('Method not implemented!')
@@ -576,6 +681,50 @@ class DataStoreService(object):
     limit fails with RESOURCE_EXHAUSTED before changing data.
     Create and update responses populate canonical relationship ID fields and
     omit nested and expanded related resources.
+
+    Update masks select top-level mutable protobuf fields. Nested paths,
+    wildcards, immutable fields, output-only fields, and relationships managed
+    through dedicated RPCs are rejected with INVALID_ARGUMENT.
+
+    Keyword fields on Measurement, TestResult, and Step share these rules.
+    On create and update, exact case-sensitive duplicates are merged without
+    trimming. Updates replace the complete set; response order is unspecified.
+    An explicit update_mask selecting keywords can clear the set. Each set may
+    contain at most 100 distinct labels. Labels must not be empty or
+    whitespace-only, contain U+0000, or exceed 256 Unicode code points.
+
+    Paging rules apply to all Query RPCs. Queries use live data, not a snapshot.
+    Creates, updates, and deletes between pages can cause results to be skipped
+    or repeated. The gRPC API rejects OData $select, $count, $expand, and $apply;
+    use HTTP for those options. $top caps the total across all pages; $skip
+    applies only to the first page.
+
+    To continue a query, use the previous next_page_token as page_token or as
+    $skiptoken in odata_query. For $skiptoken, pass the complete gRPC token, not
+    an HTTP OData cursor or next-link URL. Repeated or empty $skiptoken is
+    invalid. An omitted or empty page_token may accompany $skiptoken; a nonempty
+    page_token may not. Omit page_token on the first page. Use the same Query
+    RPC and data store, and repeat the same odata_query and read_mask when
+    continuing. Return tokens unchanged. page_size may change, and you may
+    switch between page_token and $skiptoken between pages.
+    An unset or zero page_size uses the service default; values above the
+    service maximum are capped, and negative values fail with INVALID_ARGUMENT.
+
+    An empty next_page_token means the query is complete; an empty page is
+    terminal. A nonempty token accompanies at least one resource and means more
+    matches remained when the page was evaluated. Keep paging until
+    next_page_token is empty, even if a page contains fewer resources than
+    requested.
+
+    Page tokens are opaque strings. A malformed token fails with
+    INVALID_ARGUMENT. Using one with a different Query RPC, data store,
+    odata_query, or read_mask can resume at an unexpected position. Tokens do
+    not expire and survive service restarts, but may not survive service
+    upgrades.
+
+    Tokens are not credentials; each page is authorized independently. Tokens
+    can contain ordering values, including fields excluded by read_mask, so do
+    not log them or show them to users who cannot read the underlying data.
     """
 
     @staticmethod

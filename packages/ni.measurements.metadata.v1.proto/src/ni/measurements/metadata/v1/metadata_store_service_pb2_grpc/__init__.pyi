@@ -1552,15 +1552,15 @@ class MetadataStoreServiceStub(typing.Generic[_MetadataStoreServiceGetUutInstanc
     """Lists the schemas that have been previously registered"""
 
     DeleteSchema: _MetadataStoreServiceDeleteSchemaType
-    """Deletes a Schema and clears its associations with metadata.
-    The metadata, extension attributes, and aliases are retained.
-    Returns NOT_FOUND if the Schema does not exist.
+    """Deletes a Schema that is not referenced by metadata.
+    Returns NOT_FOUND if the Schema does not exist, or FAILED_PRECONDITION
+    if metadata still references the Schema.
     """
 
     BatchDeleteSchemas: _MetadataStoreServiceBatchDeleteSchemasType
-    """Deletes Schemas and clears their associations with metadata.
-    The metadata, extension attributes, and aliases are retained.
-    Returns NOT_FOUND for a missing Schema.
+    """Deletes Schemas that are not referenced by metadata.
+    Returns NOT_FOUND for a missing Schema, or FAILED_PRECONDITION
+    if metadata still references any requested Schema.
     """
 
     GetAlias: _MetadataStoreServiceGetAliasType
@@ -2256,9 +2256,9 @@ class MetadataStoreServiceServicer(metaclass=abc.ABCMeta):
         request: ni.measurements.metadata.v1.metadata_store_service_pb2.DeleteSchemaRequest,
         context: _ServicerContext,
     ) -> typing.Union[ni.measurements.metadata.v1.metadata_store_service_pb2.DeleteSchemaResponse, collections.abc.Awaitable[ni.measurements.metadata.v1.metadata_store_service_pb2.DeleteSchemaResponse]]:
-        """Deletes a Schema and clears its associations with metadata.
-        The metadata, extension attributes, and aliases are retained.
-        Returns NOT_FOUND if the Schema does not exist.
+        """Deletes a Schema that is not referenced by metadata.
+        Returns NOT_FOUND if the Schema does not exist, or FAILED_PRECONDITION
+        if metadata still references the Schema.
         """
 
     @abc.abstractmethod
@@ -2267,9 +2267,9 @@ class MetadataStoreServiceServicer(metaclass=abc.ABCMeta):
         request: ni.measurements.metadata.v1.metadata_store_service_pb2.BatchDeleteSchemasRequest,
         context: _ServicerContext,
     ) -> typing.Union[ni.measurements.metadata.v1.metadata_store_service_pb2.BatchDeleteSchemasResponse, collections.abc.Awaitable[ni.measurements.metadata.v1.metadata_store_service_pb2.BatchDeleteSchemasResponse]]:
-        """Deletes Schemas and clears their associations with metadata.
-        The metadata, extension attributes, and aliases are retained.
-        Returns NOT_FOUND for a missing Schema.
+        """Deletes Schemas that are not referenced by metadata.
+        Returns NOT_FOUND for a missing Schema, or FAILED_PRECONDITION
+        if metadata still references any requested Schema.
         """
 
     @abc.abstractmethod

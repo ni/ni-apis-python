@@ -105,7 +105,10 @@ Global___ErrorInformation: typing_extensions.TypeAlias = ErrorInformation
 
 @typing.final
 class JsonValue(google.protobuf.message.Message):
-    """Represents structured JSON data"""
+    """Represents structured JSON data. Object members may contain any JSON kind,
+    including nested objects and arrays. Every google.protobuf.Value must set
+    a kind; an unset Value fails with INVALID_ARGUMENT.
+    """
 
     DESCRIPTOR: google.protobuf.descriptor.Descriptor
 
@@ -131,8 +134,8 @@ class JsonValue(google.protobuf.message.Message):
     SCHEMA_ID_FIELD_NUMBER: builtins.int
     ATTRIBUTES_FIELD_NUMBER: builtins.int
     schema_id: builtins.str
-    """Reserved for a schema associated with the JSON content. Schema validation
-    is not implemented for the preview; requests that set this field fail.
+    """Reserved for a future schema associated with the JSON content. Must be
+    empty; a nonempty value fails with INVALID_ARGUMENT.
     """
     @property
     def value(self) -> google.protobuf.struct_pb2.Struct:
@@ -156,7 +159,7 @@ Global___JsonValue: typing_extensions.TypeAlias = JsonValue
 
 @typing.final
 class ConditionValue(google.protobuf.message.Message):
-    """Represents a condition value."""
+    """Represents a condition value. Exactly one value must be set."""
 
     DESCRIPTOR: google.protobuf.descriptor.Descriptor
 
@@ -181,8 +184,7 @@ Global___ConditionValue: typing_extensions.TypeAlias = ConditionValue
 @typing.final
 class Condition(google.protobuf.message.Message):
     """Represents an immutable operational condition value associated with a Step.
-    Conditions are not updated in place. AddCondition with the same name and a
-    different value replaces the Step's association with another Condition value.
+    Conditions are not updated in place.
     """
 
     DESCRIPTOR: google.protobuf.descriptor.Descriptor
@@ -220,7 +222,13 @@ Global___Condition: typing_extensions.TypeAlias = Condition
 
 @typing.final
 class MeasurementValue(google.protobuf.message.Message):
-    """Represents inline measurement data or a reference to externally stored data."""
+    """Represents inline measurement data or a reference to externally stored data.
+    On create, set exactly one inline value; setting data_moniker fails with
+    INVALID_ARGUMENT. Responses return scalar and JSON values inline and other
+    value types as data_moniker. Use ReadMeasurementValues to read them inline.
+    Attributes on the value type (for example, JsonValue.attributes) are stored
+    with the value and are separate from Measurement.extension.
+    """
 
     DESCRIPTOR: google.protobuf.descriptor.Descriptor
 
@@ -239,7 +247,11 @@ class MeasurementValue(google.protobuf.message.Message):
     FLOAT_SPECTRUM_FIELD_NUMBER: builtins.int
     JSON_VALUE_FIELD_NUMBER: builtins.int
     @property
-    def data_moniker(self) -> ni.datamonikers.v1.data_moniker_pb2.Moniker: ...
+    def data_moniker(self) -> ni.datamonikers.v1.data_moniker_pb2.Moniker:
+        """Output only. Use the returned moniker with MonikerService.ReadFromMoniker
+        to read the referenced data.
+        """
+
     @property
     def scalar(self) -> ni.protobuf.types.scalar_pb2.Scalar: ...
     @property
@@ -352,7 +364,9 @@ class Measurement(google.protobuf.message.Message):
     outcome: Global___Outcome.ValueType
     """Optional."""
     schema_id: builtins.str
-    """Reserved for a future schema associated with the extension. Must be empty."""
+    """Reserved for a future schema associated with the extension. Must be
+    empty; a nonempty value fails with INVALID_ARGUMENT.
+    """
     created_by: builtins.str
     """Output only."""
     updated_by: builtins.str
@@ -410,6 +424,8 @@ class Measurement(google.protobuf.message.Message):
     def extension(self) -> google.protobuf.struct_pb2.Struct:
         """Optional. Open custom data; values may be any JSON kind. An update that
         selects this field replaces the whole value.
+        Every google.protobuf.Value must set a kind; an unset Value fails with
+        INVALID_ARGUMENT.
         """
 
     @property
@@ -423,7 +439,7 @@ class Measurement(google.protobuf.message.Message):
 
     @property
     def conditions(self) -> google.protobuf.internal.containers.RepeatedCompositeFieldContainer[Global___Condition]:
-        """Output only. Conditions copied from the owning Step."""
+        """Output only. The owning Step's current Conditions."""
 
     @property
     def created_at(self) -> ni.protobuf.types.precision_timestamp_pb2.PrecisionTimestamp:
@@ -436,27 +452,32 @@ class Measurement(google.protobuf.message.Message):
     @property
     def software_items(self) -> google.protobuf.internal.containers.RepeatedCompositeFieldContainer[ni.measurements.metadata.v1.metadata_store_pb2.SoftwareItem]:
         """Optional. On create, find or create these items and merge their IDs with
-        software_item_ids, removing duplicates. Populated on reads only when
-        requested by read_mask or OData expansion.
+        software_item_ids, removing duplicates. gRPC reads do not populate these,
+        even when selected by read_mask; use software_item_ids. HTTP OData
+        expansion may populate this field.
         """
 
     @property
     def hardware_items(self) -> google.protobuf.internal.containers.RepeatedCompositeFieldContainer[ni.measurements.metadata.v1.metadata_store_pb2.HardwareItem]:
         """Optional. On create, find or create these items and merge their IDs with
-        hardware_item_ids, removing duplicates. Populated on reads only when
-        requested by read_mask or OData expansion.
+        hardware_item_ids, removing duplicates. gRPC reads do not populate these,
+        even when selected by read_mask; use hardware_item_ids. HTTP OData
+        expansion may populate this field.
         """
 
     @property
     def test_adapters(self) -> google.protobuf.internal.containers.RepeatedCompositeFieldContainer[ni.measurements.metadata.v1.metadata_store_pb2.TestAdapter]:
         """Optional. On create, find or create these items and merge their IDs with
-        test_adapter_ids, removing duplicates. Populated on reads only when
-        requested by read_mask or OData expansion.
+        test_adapter_ids, removing duplicates. gRPC reads do not populate these,
+        even when selected by read_mask; use test_adapter_ids. HTTP OData
+        expansion may populate this field.
         """
 
     @property
     def keywords(self) -> google.protobuf.internal.containers.RepeatedScalarFieldContainer[builtins.str]:
-        """Optional. Labels used to classify the measurement."""
+        """Optional. Labels used to classify the measurement.
+        See DataStoreService keyword rules.
+        """
 
     def __init__(
         self,
@@ -560,7 +581,9 @@ class TestResult(google.protobuf.message.Message):
     link: builtins.str
     """Optional. A URI associated with the test result."""
     schema_id: builtins.str
-    """Reserved for a future schema associated with the extension. Must be empty."""
+    """Reserved for a future schema associated with the extension. Must be
+    empty; a nonempty value fails with INVALID_ARGUMENT.
+    """
     uut_id: builtins.str
     """Optional. Direct reference to the UUT product definition."""
     created_by: builtins.str
@@ -601,11 +624,15 @@ class TestResult(google.protobuf.message.Message):
     def extension(self) -> google.protobuf.struct_pb2.Struct:
         """Optional. Open custom data; values may be any JSON kind. An update that
         selects this field replaces the whole value.
+        Every google.protobuf.Value must set a kind; an unset Value fails with
+        INVALID_ARGUMENT.
         """
 
     @property
     def keywords(self) -> google.protobuf.internal.containers.RepeatedScalarFieldContainer[builtins.str]:
-        """Optional. Labels used to classify the test result."""
+        """Optional. Labels used to classify the test result.
+        See DataStoreService keyword rules.
+        """
 
     @property
     def duration(self) -> ni.protobuf.types.precision_duration_pb2.PrecisionDuration:
@@ -633,57 +660,61 @@ class TestResult(google.protobuf.message.Message):
     @property
     def uut_instance(self) -> ni.measurements.metadata.v1.metadata_store_pb2.UutInstance:
         """Optional. On create or update, use either uut_instance_id or this inline
-        resource, not both. Populated on reads only when requested by read_mask or
-        OData expansion.
+        resource, not both. gRPC reads do not populate it, even when selected by
+        read_mask; use uut_instance_id. HTTP OData expansion may populate it.
         """
 
     @property
     def operator(self) -> ni.measurements.metadata.v1.metadata_store_pb2.Operator:
         """Optional. On create or update, use either operator_id or this inline
-        resource, not both. Populated on reads only when requested by read_mask or
-        OData expansion.
+        resource, not both. gRPC reads do not populate it, even when selected by
+        read_mask; use operator_id. HTTP OData expansion may populate it.
         """
 
     @property
     def test_station(self) -> ni.measurements.metadata.v1.metadata_store_pb2.TestStation:
         """Optional. On create or update, use either test_station_id or this inline
-        resource, not both. Populated on reads only when requested by read_mask or
-        OData expansion.
+        resource, not both. gRPC reads do not populate it, even when selected by
+        read_mask; use test_station_id. HTTP OData expansion may populate it.
         """
 
     @property
     def test_description(self) -> ni.measurements.metadata.v1.metadata_store_pb2.TestDescription:
         """Optional. On create or update, use either test_description_id or this
-        inline resource, not both. Populated on reads only when requested by
-        read_mask or OData expansion.
+        inline resource, not both. gRPC reads do not populate it, even when
+        selected by read_mask; use test_description_id. HTTP OData expansion may
+        populate it.
         """
 
     @property
     def uut(self) -> ni.measurements.metadata.v1.metadata_store_pb2.Uut:
         """Optional. On create or update, use either uut_id or this inline resource,
-        not both. Populated on reads only when requested by read_mask or OData
-        expansion.
+        not both. gRPC reads do not populate it, even when selected by read_mask;
+        use uut_id. HTTP OData expansion may populate it.
         """
 
     @property
     def software_items(self) -> google.protobuf.internal.containers.RepeatedCompositeFieldContainer[ni.measurements.metadata.v1.metadata_store_pb2.SoftwareItem]:
         """Optional. On create, find or create these items and merge their IDs with
-        software_item_ids, removing duplicates. Populated on reads only when
-        requested by read_mask or OData expansion.
+        software_item_ids, removing duplicates. gRPC reads do not populate these,
+        even when selected by read_mask; use software_item_ids. HTTP OData
+        expansion may populate this field.
         """
 
     @property
     def hardware_items(self) -> google.protobuf.internal.containers.RepeatedCompositeFieldContainer[ni.measurements.metadata.v1.metadata_store_pb2.HardwareItem]:
         """Optional. On create, find or create these items and merge their IDs with
-        hardware_item_ids, removing duplicates. Populated on reads only when
-        requested by read_mask or OData expansion.
+        hardware_item_ids, removing duplicates. gRPC reads do not populate these,
+        even when selected by read_mask; use hardware_item_ids. HTTP OData
+        expansion may populate this field.
         """
 
     @property
     def test_adapters(self) -> google.protobuf.internal.containers.RepeatedCompositeFieldContainer[ni.measurements.metadata.v1.metadata_store_pb2.TestAdapter]:
         """Optional. On create, find or create these items and merge their IDs with
-        test_adapter_ids, removing duplicates. Populated on reads only when
-        requested by read_mask or OData expansion.
+        test_adapter_ids, removing duplicates. gRPC reads do not populate these,
+        even when selected by read_mask; use test_adapter_ids. HTTP OData
+        expansion may populate this field.
         """
 
     def __init__(
@@ -794,7 +825,9 @@ class Step(google.protobuf.message.Message):
     link: builtins.str
     """Optional. A URI associated with the step."""
     schema_id: builtins.str
-    """Reserved for a future schema associated with the extension. Must be empty."""
+    """Reserved for a future schema associated with the extension. Must be
+    empty; a nonempty value fails with INVALID_ARGUMENT.
+    """
     created_by: builtins.str
     """Output only."""
     updated_by: builtins.str
@@ -822,11 +855,15 @@ class Step(google.protobuf.message.Message):
         integrations may store code-module inputs, outputs, and additional results
         here when they are not represented as Conditions or Measurements. An update
         that selects this field replaces the whole value.
+        Every google.protobuf.Value must set a kind; an unset Value fails with
+        INVALID_ARGUMENT.
         """
 
     @property
     def keywords(self) -> google.protobuf.internal.containers.RepeatedScalarFieldContainer[builtins.str]:
-        """Optional. Labels used to classify the step."""
+        """Optional. Labels used to classify the step.
+        See DataStoreService keyword rules.
+        """
 
     @property
     def duration(self) -> ni.protobuf.types.precision_duration_pb2.PrecisionDuration:
@@ -862,8 +899,8 @@ class Step(google.protobuf.message.Message):
 
     @property
     def measurements(self) -> google.protobuf.internal.containers.RepeatedCompositeFieldContainer[Global___Measurement]:
-        """Input on create and output when explicitly requested. Use Measurement
-        methods to modify existing measurements.
+        """Input on create only. gRPC reads do not populate nested Measurements; use
+        QueryMeasurements to read them and Measurement methods to modify them.
         """
 
     @property
@@ -875,8 +912,8 @@ class Step(google.protobuf.message.Message):
     @property
     def test(self) -> ni.measurements.metadata.v1.metadata_store_pb2.Test:
         """Optional. On create or update, supply either test_id or test; supplying
-        both is invalid. On reads, test is populated only when requested by
-        read_mask or OData expansion.
+        both is invalid. gRPC reads do not populate test, even when selected by
+        read_mask; use test_id. HTTP OData expansion may populate it.
         """
 
     def __init__(
