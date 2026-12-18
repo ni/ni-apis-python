@@ -974,8 +974,9 @@ class AddMeasurementMetadataRequest(google.protobuf.message.Message):
     TEST_ADAPTER_IDS_FIELD_NUMBER: builtins.int
     measurement_id: builtins.str
     """Required. The measurement identifier. Added metadata must already be
-    linked to the parent TestResult; otherwise, the request fails with
-    NOT_FOUND.
+    linked to the parent TestResult. An existing metadata item that is not
+    linked to the parent TestResult returns INVALID_ARGUMENT.
+    A missing metadata item returns NOT_FOUND.
     """
     @property
     def software_item_ids(self) -> google.protobuf.internal.containers.RepeatedScalarFieldContainer[builtins.str]: ...
