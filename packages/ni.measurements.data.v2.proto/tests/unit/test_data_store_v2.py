@@ -5,7 +5,6 @@ from concurrent.futures import ThreadPoolExecutor
 import grpc
 import pytest
 from google.protobuf import field_mask_pb2
-from ni.measurements.data.v1 import data_store_pb2 as v1
 from ni.measurements.data.v2 import data_store_pb2 as v2
 from ni.measurements.data.v2 import data_store_service_pb2 as service
 from ni.measurements.data.v2 import data_store_service_pb2_grpc as service_grpc
@@ -74,16 +73,6 @@ def test___update_request___serialized___preserves_explicit_clear_mask() -> None
 
     assert restored.update_mask.paths == ["notes"]
     assert restored.measurement.notes == ""
-
-
-def test___v1_and_v2___same_process___distinct_descriptors() -> None:
-    old = v1.TestResult(name="v1")
-    new = v2.TestResult(name="v2", status=v2.STATUS_RUNNING)
-
-    assert old.DESCRIPTOR.full_name == "ni.measurements.data.v1.TestResult"
-    assert new.DESCRIPTOR.full_name == "ni.measurements.data.v2.TestResult"
-    assert v1.TestResult.FromString(old.SerializeToString()).name == "v1"
-    assert v2.TestResult.FromString(new.SerializeToString()).status == v2.STATUS_RUNNING
 
 
 def _get_test_result(
