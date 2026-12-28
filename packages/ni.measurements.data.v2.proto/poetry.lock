@@ -1354,26 +1354,6 @@ type = "directory"
 url = "../ni.datamonikers.v1.proto"
 
 [[package]]
-name = "ni-measurements-data-v1-proto"
-version = "1.4.0.dev1"
-description = "Protobuf data types and service stubs for NI data store gRPC APIs"
-optional = false
-python-versions = ">=3.11,<4.0"
-groups = ["dev"]
-files = []
-develop = true
-
-[package.dependencies]
-ni-datamonikers-v1-proto = ">=1.0.0"
-ni-measurements-metadata-v1-proto = ">=1.0.0"
-ni-protobuf-types = ">=1.3.0"
-protobuf = ">=5.27.2"
-
-[package.source]
-type = "directory"
-url = "../ni.measurements.data.v1.proto"
-
-[[package]]
 name = "ni-measurements-metadata-v1-proto"
 version = "1.1.0.dev2"
 description = "Protobuf data types and service stub for NI metadata store gRPC APIs"
@@ -1392,7 +1372,7 @@ url = "../ni.measurements.metadata.v1.proto"
 
 [[package]]
 name = "ni-protobuf-types"
-version = "1.4.0.dev1"
+version = "1.4.0.dev2"
 description = "Protobuf data types for NI gRPC APIs"
 optional = false
 python-versions = ">=3.11,<4.0"
@@ -2493,4 +2473,4 @@ grpc = ["grpcio"]
 [metadata]
 lock-version = "2.1"
 python-versions = ">=3.11,<4.0"
-content-hash = "9395e15236b4bc8360434512dd4a75552d793467aa376b94663b281deed6d31a"
+content-hash = "dfcae8e776f4f580cb06fe27e9a1f99479036ac9b7ea7d498728fc141c858443"
