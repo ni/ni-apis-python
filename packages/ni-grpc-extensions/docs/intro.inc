@@ -4,7 +4,8 @@ Introduction
 About
 -----
 
-The ``ni-grpc-extensions`` Python package provides channel pool handling for gRPC communication.
+The ``ni-grpc-extensions`` Python package provides channel pool handling and client call
+cancellation for gRPC communication.
 
 NI created and supports this package.
 
