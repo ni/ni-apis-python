@@ -87,7 +87,11 @@ class GetTestResultRequest(google.protobuf.message.Message):
     """Required. The test result identifier."""
     @property
     def read_mask(self) -> google.protobuf.field_mask_pb2.FieldMask:
-        """Optional. Fields to return on the requested TestResult."""
+        """Optional. Top-level TestResult fields to return. Omitted or empty returns
+        every field populated by gRPC reads. Nested paths and wildcards fail with
+        INVALID_ARGUMENT. Related metadata resources are not populated by gRPC,
+        even when selected; use their corresponding ID fields.
+        """
 
     def __init__(
         self,
@@ -106,15 +110,23 @@ class QueryTestResultsRequest(google.protobuf.message.Message):
 
     ODATA_QUERY_FIELD_NUMBER: builtins.int
     READ_MASK_FIELD_NUMBER: builtins.int
+    PAGE_SIZE_FIELD_NUMBER: builtins.int
+    PAGE_TOKEN_FIELD_NUMBER: builtins.int
     odata_query: builtins.str
-    """Optional. An OData query expression. The gRPC API rejects $select, $count,
-    $expand, and $apply because they change the response shape; use the HTTP
-    API for those options.
+    """Optional. OData query expression; see DataStoreService paging rules."""
+    page_size: builtins.int
+    """Optional. Maximum TestResults to return in this page; see DataStoreService
+    paging rules.
     """
+    page_token: builtins.str
+    """Optional. Continuation token; see DataStoreService paging rules."""
     @property
     def read_mask(self) -> google.protobuf.field_mask_pb2.FieldMask:
-        """Optional. Fields to return for each matching TestResult. Use this mask
-        instead of OData $select for gRPC projections.
+        """Optional. Top-level TestResult fields to return for each match; use this
+        mask instead of OData $select. Omitted or empty returns every field
+        populated by gRPC reads. Nested paths and wildcards fail with
+        INVALID_ARGUMENT. Related metadata resources are not populated by gRPC,
+        even when selected; use their corresponding ID fields.
         """
 
     def __init__(
@@ -122,9 +134,11 @@ class QueryTestResultsRequest(google.protobuf.message.Message):
         *,
         odata_query: builtins.str = ...,
         read_mask: google.protobuf.field_mask_pb2.FieldMask | None = ...,
+        page_size: builtins.int = ...,
+        page_token: builtins.str = ...,
     ) -> None: ...
     def HasField(self, field_name: typing.Literal["read_mask", b"read_mask"]) -> builtins.bool: ...
-    def ClearField(self, field_name: typing.Literal["odata_query", b"odata_query", "read_mask", b"read_mask"]) -> None: ...
+    def ClearField(self, field_name: typing.Literal["odata_query", b"odata_query", "page_size", b"page_size", "page_token", b"page_token", "read_mask", b"read_mask"]) -> None: ...
 
 Global___QueryTestResultsRequest: typing_extensions.TypeAlias = QueryTestResultsRequest
 
@@ -133,9 +147,9 @@ class QueryTestResultsResponse(google.protobuf.message.Message):
     DESCRIPTOR: google.protobuf.descriptor.Descriptor
 
     TEST_RESULTS_FIELD_NUMBER: builtins.int
-    NEXT_LINK_FIELD_NUMBER: builtins.int
-    next_link: builtins.str
-    """Reserved for future gRPC pagination. Current queries return an empty value."""
+    NEXT_PAGE_TOKEN_FIELD_NUMBER: builtins.int
+    next_page_token: builtins.str
+    """Continuation token; see DataStoreService paging rules."""
     @property
     def test_results(self) -> google.protobuf.internal.containers.RepeatedCompositeFieldContainer[ni.measurements.data.v2.data_store_pb2.TestResult]:
         """Matching TestResults as flat resources. Use QuerySteps to retrieve their
@@ -146,9 +160,9 @@ class QueryTestResultsResponse(google.protobuf.message.Message):
         self,
         *,
         test_results: collections.abc.Iterable[ni.measurements.data.v2.data_store_pb2.TestResult] | None = ...,
-        next_link: builtins.str = ...,
+        next_page_token: builtins.str = ...,
     ) -> None: ...
-    def ClearField(self, field_name: typing.Literal["next_link", b"next_link", "test_results", b"test_results"]) -> None: ...
+    def ClearField(self, field_name: typing.Literal["next_page_token", b"next_page_token", "test_results", b"test_results"]) -> None: ...
 
 Global___QueryTestResultsResponse: typing_extensions.TypeAlias = QueryTestResultsResponse
 
@@ -442,7 +456,11 @@ class GetStepRequest(google.protobuf.message.Message):
     """Required. The step identifier."""
     @property
     def read_mask(self) -> google.protobuf.field_mask_pb2.FieldMask:
-        """Optional. Fields to return on the requested Step."""
+        """Optional. Top-level Step fields to return. Omitted or empty returns every
+        field populated by gRPC reads. Nested paths and wildcards fail with
+        INVALID_ARGUMENT. Related metadata resources are not populated by gRPC,
+        even when selected; use their corresponding ID fields.
+        """
 
     def __init__(
         self,
@@ -461,15 +479,23 @@ class QueryStepsRequest(google.protobuf.message.Message):
 
     ODATA_QUERY_FIELD_NUMBER: builtins.int
     READ_MASK_FIELD_NUMBER: builtins.int
+    PAGE_SIZE_FIELD_NUMBER: builtins.int
+    PAGE_TOKEN_FIELD_NUMBER: builtins.int
     odata_query: builtins.str
-    """Optional. An OData query expression. The gRPC API rejects $select, $count,
-    $expand, and $apply because they change the response shape; use the HTTP
-    API for those options.
+    """Optional. OData query expression; see DataStoreService paging rules."""
+    page_size: builtins.int
+    """Optional. Maximum Steps to return in this page; see DataStoreService
+    paging rules.
     """
+    page_token: builtins.str
+    """Optional. Continuation token; see DataStoreService paging rules."""
     @property
     def read_mask(self) -> google.protobuf.field_mask_pb2.FieldMask:
-        """Optional. Fields to return for each matching Step. Use this mask instead
-        of OData $select for gRPC projections.
+        """Optional. Top-level Step fields to return for each match; use this mask
+        instead of OData $select. Omitted or empty returns every field populated
+        by gRPC reads. Nested paths and wildcards fail with INVALID_ARGUMENT.
+        Related metadata resources are not populated by gRPC, even when selected;
+        use their corresponding ID fields.
         """
 
     def __init__(
@@ -477,9 +503,11 @@ class QueryStepsRequest(google.protobuf.message.Message):
         *,
         odata_query: builtins.str = ...,
         read_mask: google.protobuf.field_mask_pb2.FieldMask | None = ...,
+        page_size: builtins.int = ...,
+        page_token: builtins.str = ...,
     ) -> None: ...
     def HasField(self, field_name: typing.Literal["read_mask", b"read_mask"]) -> builtins.bool: ...
-    def ClearField(self, field_name: typing.Literal["odata_query", b"odata_query", "read_mask", b"read_mask"]) -> None: ...
+    def ClearField(self, field_name: typing.Literal["odata_query", b"odata_query", "page_size", b"page_size", "page_token", b"page_token", "read_mask", b"read_mask"]) -> None: ...
 
 Global___QueryStepsRequest: typing_extensions.TypeAlias = QueryStepsRequest
 
@@ -488,9 +516,9 @@ class QueryStepsResponse(google.protobuf.message.Message):
     DESCRIPTOR: google.protobuf.descriptor.Descriptor
 
     STEPS_FIELD_NUMBER: builtins.int
-    NEXT_LINK_FIELD_NUMBER: builtins.int
-    next_link: builtins.str
-    """Reserved for future gRPC pagination. Current queries return an empty value."""
+    NEXT_PAGE_TOKEN_FIELD_NUMBER: builtins.int
+    next_page_token: builtins.str
+    """Continuation token; see DataStoreService paging rules."""
     @property
     def steps(self) -> google.protobuf.internal.containers.RepeatedCompositeFieldContainer[ni.measurements.data.v2.data_store_pb2.Step]:
         """Matching Steps as flat resources. Descendants are returned as
@@ -501,9 +529,9 @@ class QueryStepsResponse(google.protobuf.message.Message):
         self,
         *,
         steps: collections.abc.Iterable[ni.measurements.data.v2.data_store_pb2.Step] | None = ...,
-        next_link: builtins.str = ...,
+        next_page_token: builtins.str = ...,
     ) -> None: ...
-    def ClearField(self, field_name: typing.Literal["next_link", b"next_link", "steps", b"steps"]) -> None: ...
+    def ClearField(self, field_name: typing.Literal["next_page_token", b"next_page_token", "steps", b"steps"]) -> None: ...
 
 Global___QueryStepsResponse: typing_extensions.TypeAlias = QueryStepsResponse
 
@@ -593,9 +621,7 @@ class AddConditionRequest(google.protobuf.message.Message):
     """Required. The step identifier."""
     @property
     def condition(self) -> ni.measurements.data.v2.data_store_pb2.Condition:
-        """Required. Adding the same name and value again has no effect. Adding the
-        same name with a different value changes the Step to use the new value.
-        """
+        """Required. Condition to add to the Step."""
 
     def __init__(
         self,
@@ -634,7 +660,7 @@ class RemoveConditionRequest(google.protobuf.message.Message):
     step_id: builtins.str
     """Required. The step identifier."""
     condition_name: builtins.str
-    """Required. Exact, case-sensitive condition name."""
+    """Required. Exact, case-sensitive name of the Condition to remove."""
     def __init__(
         self,
         *,
@@ -786,7 +812,11 @@ class GetMeasurementRequest(google.protobuf.message.Message):
     """Required. The measurement identifier."""
     @property
     def read_mask(self) -> google.protobuf.field_mask_pb2.FieldMask:
-        """Optional. Fields and related resources to return."""
+        """Optional. Top-level Measurement fields to return. Omitted or empty returns
+        every field populated by gRPC reads. Nested paths and wildcards fail with
+        INVALID_ARGUMENT. Related metadata resources are not populated by gRPC,
+        even when selected; use their corresponding ID fields.
+        """
 
     def __init__(
         self,
@@ -805,15 +835,23 @@ class QueryMeasurementsRequest(google.protobuf.message.Message):
 
     ODATA_QUERY_FIELD_NUMBER: builtins.int
     READ_MASK_FIELD_NUMBER: builtins.int
+    PAGE_SIZE_FIELD_NUMBER: builtins.int
+    PAGE_TOKEN_FIELD_NUMBER: builtins.int
     odata_query: builtins.str
-    """Optional. An OData query expression. The gRPC API rejects $select, $count,
-    $expand, and $apply because they change the response shape; use the HTTP
-    API for those options.
+    """Optional. OData query expression; see DataStoreService paging rules."""
+    page_size: builtins.int
+    """Optional. Maximum Measurements to return in this page; see DataStoreService
+    paging rules.
     """
+    page_token: builtins.str
+    """Optional. Continuation token; see DataStoreService paging rules."""
     @property
     def read_mask(self) -> google.protobuf.field_mask_pb2.FieldMask:
-        """Optional. Fields to return for each matching Measurement. Use this mask
-        instead of OData $select for gRPC projections.
+        """Optional. Top-level Measurement fields to return for each match; use this
+        mask instead of OData $select. Omitted or empty returns every field
+        populated by gRPC reads. Nested paths and wildcards fail with
+        INVALID_ARGUMENT. Related metadata resources are not populated by gRPC,
+        even when selected; use their corresponding ID fields.
         """
 
     def __init__(
@@ -821,9 +859,11 @@ class QueryMeasurementsRequest(google.protobuf.message.Message):
         *,
         odata_query: builtins.str = ...,
         read_mask: google.protobuf.field_mask_pb2.FieldMask | None = ...,
+        page_size: builtins.int = ...,
+        page_token: builtins.str = ...,
     ) -> None: ...
     def HasField(self, field_name: typing.Literal["read_mask", b"read_mask"]) -> builtins.bool: ...
-    def ClearField(self, field_name: typing.Literal["odata_query", b"odata_query", "read_mask", b"read_mask"]) -> None: ...
+    def ClearField(self, field_name: typing.Literal["odata_query", b"odata_query", "page_size", b"page_size", "page_token", b"page_token", "read_mask", b"read_mask"]) -> None: ...
 
 Global___QueryMeasurementsRequest: typing_extensions.TypeAlias = QueryMeasurementsRequest
 
@@ -832,18 +872,18 @@ class QueryMeasurementsResponse(google.protobuf.message.Message):
     DESCRIPTOR: google.protobuf.descriptor.Descriptor
 
     MEASUREMENTS_FIELD_NUMBER: builtins.int
-    NEXT_LINK_FIELD_NUMBER: builtins.int
-    next_link: builtins.str
-    """Reserved for future gRPC pagination. Current queries return an empty value."""
+    NEXT_PAGE_TOKEN_FIELD_NUMBER: builtins.int
+    next_page_token: builtins.str
+    """Continuation token; see DataStoreService paging rules."""
     @property
     def measurements(self) -> google.protobuf.internal.containers.RepeatedCompositeFieldContainer[ni.measurements.data.v2.data_store_pb2.Measurement]: ...
     def __init__(
         self,
         *,
         measurements: collections.abc.Iterable[ni.measurements.data.v2.data_store_pb2.Measurement] | None = ...,
-        next_link: builtins.str = ...,
+        next_page_token: builtins.str = ...,
     ) -> None: ...
-    def ClearField(self, field_name: typing.Literal["measurements", b"measurements", "next_link", b"next_link"]) -> None: ...
+    def ClearField(self, field_name: typing.Literal["measurements", b"measurements", "next_page_token", b"next_page_token"]) -> None: ...
 
 Global___QueryMeasurementsResponse: typing_extensions.TypeAlias = QueryMeasurementsResponse
 
@@ -934,7 +974,9 @@ class AddMeasurementMetadataRequest(google.protobuf.message.Message):
     TEST_ADAPTER_IDS_FIELD_NUMBER: builtins.int
     measurement_id: builtins.str
     """Required. The measurement identifier. Added metadata must already be
-    linked to the parent TestResult.
+    linked to the parent TestResult. An existing metadata item that is not
+    linked to the parent TestResult returns INVALID_ARGUMENT.
+    A missing metadata item returns NOT_FOUND.
     """
     @property
     def software_item_ids(self) -> google.protobuf.internal.containers.RepeatedScalarFieldContainer[builtins.str]: ...
@@ -1075,7 +1117,10 @@ class ReadMeasurementValuesRequest(google.protobuf.message.Message):
     """Required. The Measurement identifier."""
     @property
     def read_mask(self) -> google.protobuf.field_mask_pb2.FieldMask:
-        """Optional. Selects fields to read. Omitted or empty selects all three."""
+        """Optional. Selects the top-level value, upper_limit, and lower_limit fields.
+        Omitted or empty selects all three. Nested paths and wildcards fail with
+        INVALID_ARGUMENT.
+        """
 
     def __init__(
         self,

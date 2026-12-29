@@ -1,6 +1,6 @@
 [project]
 name = "ni.measurements.data.v2.proto"
-version = "1.0.0.dev0"
+version = "1.0.0.dev3"
 license = "MIT"
 description = "Protobuf data types and service stubs for NI data store gRPC APIs"
 authors = [{name = "NI", email = "opensource@ni.com"}]
@@ -68,6 +68,8 @@ optional = true
 Sphinx = ">=8.2"
 sphinx-rtd-theme = ">=1.0.0"
 sphinx-autoapi = ">=1.8.4"
+m2r2 = ">=0.3.2"
+toml = ">=0.10.2"
 
 [build-system]
 requires = ["poetry-core>=2.1.0,<3.0"]
