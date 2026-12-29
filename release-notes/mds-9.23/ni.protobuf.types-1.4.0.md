@@ -2,24 +2,14 @@
 Draft GitHub release body for ni/ni-apis-python.
 Tag: ni.protobuf.types/1.4.0 (create on publish)  Target: main
 Title: ni.protobuf.types 1.4.0  Not a pre-release.
+Format matches earlier ni-apis-python releases (draft_release.yml output):
+"# Changes" with PR titles for this package only.
 Reviewer: Priya. Remove this comment before saving the draft.
 -->
 
-# ni.protobuf.types 1.4.0
+# Changes
 
-## Changes
-
-- `hightime_datetime_to_protobuf` accepts timezone-aware `hightime.datetime`
-  values in any time zone and converts them to UTC (#395).
-- Python 3.15 support added, and Python 3.10 support dropped (#411, #413).
-- The minimum `protobuf` version is now 5.27.2 (was 4.21), and the generated
-  code was regenerated for protobuf 5 (#403).
-
-## Compatibility
-
-- Supports CPython 3.11 through 3.15 on Windows and Linux.
-- Depends on `protobuf>=5.27.2`, `nitypes>=1.1.0` and `hightime>=1.0.0`.
-
-## Documentation
-
-- [API reference](https://niprotobuftypes.readthedocs.io/en/latest/)
+- Allow hightime_datetime_to_protobuf to accept non utc timezones (#395)
+- Drop python 3.10 support and add 3.15 support (#411)
+- Upgrade all packages and grpc_generator to use a minimum of protobuf 5 (#403)
+- Prepare data V2 1.0.0 and dependency releases (#484)
