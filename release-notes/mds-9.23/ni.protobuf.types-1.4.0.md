@@ -1,15 +1,28 @@
-<!--
-Draft GitHub release body for ni/ni-apis-python.
-Tag: ni.protobuf.types/1.4.0 (create on publish)  Target: main
-Title: ni.protobuf.types 1.4.0  Not a pre-release.
-Format matches earlier ni-apis-python releases (draft_release.yml output):
-"# Changes" with PR titles for this package only.
-Reviewer: Priya. Remove this comment before saving the draft.
--->
+# ni.protobuf.types 1.4.0 release notes
 
-# Changes
+`ni.protobuf.types` contains the shared protobuf types for NI gRPC APIs, such
+as scalars, vectors, waveforms, and precision timestamps, and functions that
+convert them to and from Python types. This release is used by the Data Store
+V2 Python packages for Measurement Data Services (MDS) 9.23.
 
-- Allow hightime_datetime_to_protobuf to accept non utc timezones (#395)
-- Drop python 3.10 support and add 3.15 support (#411)
-- Upgrade all packages and grpc_generator to use a minimum of protobuf 5 (#403)
-- Prepare data V2 1.0.0 and dependency releases (#484)
+## New features
+
+None.
+
+## Improvements
+
+- Supports Python 3.15.
+
+## Breaking changes
+
+- Applications must use Python 3.11 or later.
+- Requires `protobuf` 5.27.2 or later.
+
+## Bug fixes
+
+- `hightime_datetime_to_protobuf` now accepts `hightime.datetime` values in any
+  time zone and converts them to UTC. Before, non-UTC values raised an error.
+
+## References
+
+- [API reference](https://niprotobuftypes.readthedocs.io/en/latest/)
