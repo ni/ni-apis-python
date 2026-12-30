@@ -10,6 +10,6 @@ Reviewer: Priya. Remove this comment before saving the draft.
 
 # Changes
 
-- Upgrade all packages and grpc_generator to use a minimum of protobuf 5 (#403)
-- Drop python 3.10 support and add 3.15 support (#411)
-- Add delete and batch delete methods to `MetadataStoreClient` (#453)
+- Remove Python 3.10 support and add 3.15 (#411)
+- Update ni.measurements.metadata.v1.proto dependency to >=1.1 (#434)
+- Add delete and batch delete methods to MetadataStoreClient (#453)

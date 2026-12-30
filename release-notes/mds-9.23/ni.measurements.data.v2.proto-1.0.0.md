@@ -10,4 +10,4 @@ Reviewer: Priya. Remove this comment before saving the draft.
 
 # Changes
 
-- Add the `ni.measurements.data.v2.proto` package (#404)
+- Add the ni.measurements.data.v2.proto package (#404)

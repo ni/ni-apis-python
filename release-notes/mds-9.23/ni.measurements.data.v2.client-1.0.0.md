@@ -10,5 +10,5 @@ Reviewer: Priya. Remove this comment before saving the draft.
 
 # Changes
 
-- Add the `ni.measurements.data.v2.client` package (#404)
-- Update the `ni.measurements.data.v2.proto` dependency (#463)
+- Add the ni.measurements.data.v2.client package (#404)
+- Update ni.measurements.data.v2.proto dependency (#463)
