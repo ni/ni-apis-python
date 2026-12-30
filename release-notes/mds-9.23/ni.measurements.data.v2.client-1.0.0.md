@@ -54,3 +54,8 @@ None. This is the first release of `ni.measurements.data.v2.client`.
 - [API reference](https://nimeasurementsdatav2client.readthedocs.io/en/latest/)
 - [Python examples](https://github.com/ni/datastore-python/tree/main/examples)
 - [Data Store V2 API definition](https://github.com/ni/ni-apis/blob/main/ni/measurements/data/v2/data_store_service.proto)
+
+## Pull requests
+
+- Add Python Data Store V2 proto and low-level client wrapper (#404)
+- Update Data V2 Client to depend on latest Data V2 Proto (#463)

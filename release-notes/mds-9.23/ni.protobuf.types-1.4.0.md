@@ -26,3 +26,9 @@ None.
 ## References
 
 - [API reference](https://niprotobuftypes.readthedocs.io/en/latest/)
+
+## Pull requests
+
+- Upgrade all packages and grpc_generator to use a minimum of protobuf 5 (#403)
+- Drop python 3.10 support and add 3.15 support (#411)
+- Allow hightime_datetime_to_protobuf to accept non utc timezones (#395)

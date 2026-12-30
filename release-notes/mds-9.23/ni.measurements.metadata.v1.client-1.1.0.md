@@ -30,3 +30,9 @@ None.
 
 - [API reference](https://nimeasurementsmetadatav1client.readthedocs.io/en/latest/)
 - [Metadata Store API definition](https://github.com/ni/ni-apis/blob/main/ni/measurements/metadata/v1/metadata_store_service.proto)
+
+## Pull requests
+
+- Upgrade all packages and grpc_generator to use a minimum of protobuf 5 (#403)
+- Drop python 3.10 support and add 3.15 support (#411)
+- Expose Metadata V1 delete RPCs in the Python client (#453)

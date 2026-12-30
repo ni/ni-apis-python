@@ -49,3 +49,7 @@ None. This is the first release of `ni.measurements.data.v2.proto`.
 
 - [API reference](https://nimeasurementsdatav2proto.readthedocs.io/en/latest/)
 - [Data Store V2 API definition](https://github.com/ni/ni-apis/blob/main/ni/measurements/data/v2/data_store_service.proto)
+
+## Pull requests
+
+- Add Python Data Store V2 proto and low-level client wrapper (#404)
