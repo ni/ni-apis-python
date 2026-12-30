@@ -12,4 +12,4 @@ Reviewer: Priya. Remove this comment before saving the draft.
 
 - Upgrade all packages and grpc_generator to use a minimum of protobuf 5 (#403)
 - Drop python 3.10 support and add 3.15 support (#411)
-- Expose Metadata V1 delete RPCs in the Python client (#453)
+- Add delete and batch delete methods to `MetadataStoreClient` (#453)

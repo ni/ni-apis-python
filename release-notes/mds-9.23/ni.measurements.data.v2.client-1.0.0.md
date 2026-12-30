@@ -10,5 +10,5 @@ Reviewer: Priya. Remove this comment before saving the draft.
 
 # Changes
 
-- Add Python Data Store V2 proto and low-level client wrapper (#404)
-- Update Data V2 Client to depend on latest Data V2 Proto (#463)
+- Add the `ni.measurements.data.v2.client` package (#404)
+- Update the `ni.measurements.data.v2.proto` dependency (#463)
